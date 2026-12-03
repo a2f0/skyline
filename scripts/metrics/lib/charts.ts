@@ -115,6 +115,8 @@ export function stackedBars({ label, series, groups, width = 640, height = 200 }
 /** A small trend line for a table row; flat when nothing changed. */
 export function sparkline(values: number[], label: string): string {
   const w = 96, h = 20, min = Math.min(...values), max = Math.max(...values), span = max - min;
+  // One point would make an invisible polyline.
+  if (values.length === 1) return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeHtml(label)}"><circle cx="${w / 2}" cy="${h / 2}" r="1.6"/></svg>`;
   const points = values.map((value, index) => `${(values.length > 1 ? (index / (values.length - 1)) * w : w / 2).toFixed(1)},${(span ? h - 2 - ((value - min) / span) * (h - 4) : h / 2).toFixed(1)}`);
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeHtml(label)}"><polyline points="${points.join(" ")}"/></svg>`;
 }

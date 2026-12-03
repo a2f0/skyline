@@ -163,8 +163,8 @@ Together they cover:
   sourced buildings measure every material they use and show those colours, that their audits
   record each measured colour, and that it restores the greys exactly
   (`tests/colour-materials.test.ts`);
-- the metrics history's collector, building probe and parsers, the committed history, and the
-  `/metrics/` page rendered from it (`tests/metrics.test.ts`);
+- the metrics history's building probe and parsers, every fidelity queue row's buildings, the
+  committed history, and the `/metrics/` page rendered and written from it (`tests/metrics.test.ts`);
 - that the colour trial's panorama fit holds and gives each wall sample to its building and face
   (`tests/panorama-owners.test.ts`), and that its shaded fronts' estimates and its close-ups'
   calibrated colours follow from their recorded medians (`tests/colour-shade.test.ts`).

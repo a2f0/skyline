@@ -20,9 +20,13 @@ temporary detached worktree and records:
   probe's triangles equal each model's own `triangleCount`, which the metrics suite checks. The
   registry arrived in pull request 22, so earlier commits record no buildings.
 - **Colour trial.** The number of materials `measuredColours` in `src/models/colour-palette.ts`
-  measured for each building, once the trial exists.
+  measured for each building, once the trial exists. A material whose entry is null stays grey,
+  so it does not count.
 - **Fidelity queue.** Each row's status in `docs/building-fidelity.md`, and the buildings the row
-  names, either by registry ID or by name.
+  names, either by registry ID or by name. Names are separated by commas or slashes, never by
+  "and", which some names hold. Each matches a building's name or short name, ignoring accents and
+  "The", or else the one building whose name holds all its words ("180 North Michigan" is
+  180 North Michigan Avenue). The metrics suite checks that every current row resolves.
 - **Evidence.** The number of `docs/*-reference.md` audits and of their dated `##` and `###` entries.
 - **Lines.** [`tokei`](https://github.com/XAMPPRocky/tokei) counts each file, leaving out the
   vendored Three.js bundle. Files fall into five groups: source (split into models, site, scripts,
@@ -33,7 +37,7 @@ temporary detached worktree and records:
 
 The results go into [`metrics/history.json`](metrics/history.json), one record per commit on each
 line, so recording a new commit adds one line. A record holds null for anything its commit did not
-have yet. Each `#` in the file is written as its JSON escape `#`, because the grayscale suite
+have yet. Each `#` in the file is written as its JSON escape `\u0023`, because the grayscale suite
 would read a hash followed by hex digits in a subject as a colour. `schemaVersion` in
 `scripts/metrics/lib/history.ts` names the record format. Change it whenever a measurement
 changes, so that the next run measures every commit again.

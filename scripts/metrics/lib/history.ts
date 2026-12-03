@@ -102,7 +102,7 @@ export function parseHistory(text: string): History {
   const lists = (map: unknown) => isRecord(map) && Object.values(map).every((list) => Array.isArray(list) && list.every((item) => typeof item === "string"));
   if (!lists(names)) fail("", "names is malformed");
   if (!lists(queueBuildings)) fail("", "queueBuildings is malformed");
-  if (!Array.isArray(commits)) fail("", "has no commits");
+  if (!Array.isArray(commits) || !commits.length) fail("", "has no commits");
   const checked = commits.map(checkCommit);
   const seen = new Set<string>();
   for (const { revision } of checked) {

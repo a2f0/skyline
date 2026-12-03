@@ -17,7 +17,8 @@ export interface ProbeResult {
   buildings: Record<string, BuildingMeasure> | null;
   /** Each building's name, then its short name when it has one. */
   names?: Record<string, string[]>;
-  /** Materials the colour trial measured, per building; null before the trial existed. */
+  /** Materials the colour trial measured, per building; null before the trial existed. A material
+   *  whose entry is null stays grey, so it does not count. */
   colours?: Record<string, number> | null;
 }
 
@@ -83,7 +84,7 @@ export async function probe(root: string): Promise<ProbeResult> {
   if (paletteFile) {
     const palette = await import(pathToFileURL(paletteFile).href) as { measuredColours?: Record<string, Record<string, unknown>> };
     if (palette.measuredColours) {
-      colours = Object.fromEntries(Object.entries(palette.measuredColours).map(([id, materials]) => [id, Object.keys(materials).length]));
+      colours = Object.fromEntries(Object.entries(palette.measuredColours).map(([id, materials]) => [id, Object.values(materials).filter((value) => value !== null && value !== undefined).length]));
     }
   }
   return { buildings, names, colours };

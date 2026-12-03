@@ -207,7 +207,7 @@ function pullRequestsSection(history: History, { commits, scene, latest }: Deriv
 
   const changed = (index: number) => {
     const before = commits[index - 1]?.buildings ?? {}, after = commits[index]!.buildings ?? {};
-    return Object.keys(after).filter((id) => !before[id] || before[id]![0] !== after[id]![0]);
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((id) => before[id]?.[0] !== after[id]?.[0]);
   };
   const named = (ids: string[]) => ids.length > 3 ? `${ids.slice(0, 3).map((id) => shortName(history, id)).join(", ")} and ${ids.length - 3} more` : ids.map((id) => shortName(history, id)).join(", ");
   const geometry = scene.flatMap((value, index) => value === null || index === 0 ? [] : [{ index, delta: value - (scene[index - 1] ?? 0) }])
@@ -274,7 +274,7 @@ tbody th small{display:block;color:var(--ink-3);font-weight:400}
 td small{color:var(--ink-3)}
 tbody tr:last-child>*{border-bottom:0}
 .spark{width:96px;height:20px;vertical-align:middle}
-.spark polyline{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.spark polyline{fill:none;stroke:var(--ink-2);stroke-width:1.4}.spark circle{fill:var(--ink-2)}
 .note{font-size:12px}
 footer{max-width:1180px;margin:40px auto 32px;padding:0 20px;font-size:12px;color:var(--ink-3)}`;
 

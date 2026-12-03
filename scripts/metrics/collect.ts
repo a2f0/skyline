@@ -26,11 +26,18 @@ interface Target {
   subject: string;
 }
 
-command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ values }) => {
+command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ values, positionals }) => {
+  if (positionals.length) throw new Error(`Unexpected argument ${positionals[0]}.\n${usage}`);
   const options = { ...checkoutGitOptions(root), maxBuffer: 1 << 28 };
   const git = (args: string[], cwd = root) => execFileSync("git", args, { ...options, cwd });
   const ref = (values["ref"] as string | undefined) ?? "origin/main";
-  const targets: Target[] = git(["log", "--first-parent", "--reverse", "--format=%H%x09%cI%x09%s", ref]).trim().split("\n").map((line) => {
+  let tip: string;
+  try {
+    tip = git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`]).trim();
+  } catch {
+    throw new Error(`--ref ${ref} names no commit here; fetch it first.`);
+  }
+  const targets: Target[] = git(["log", "--first-parent", "--reverse", "--format=%H%x09%cI%x09%s", tip]).trim().split("\n").map((line) => {
     const [revision, date, ...subject] = line.split("\t");
     return { revision: revision!, date: date!, subject: subject.join("\t") };
   });
@@ -79,8 +86,15 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
         console.log(`[${index + 1}/${pending.length}] ${target.revision.slice(0, 9)} ${target.date.slice(0, 10)} ${buildings.length} buildings, ${buildings.reduce((sum, [triangles]) => sum + triangles, 0)} triangles, ${lines.source[1]} source lines`);
       }
     } finally {
-      try { git(["worktree", "remove", "--force", checkout]); } catch { git(["worktree", "prune"]); }
+      let removed = false;
+      try {
+        git(["worktree", "remove", "--force", checkout]);
+        removed = true;
+      } catch {
+        // Removing the directory below lets prune unregister the worktree instead.
+      }
       rmSync(parent, { recursive: true, force: true });
+      if (!removed) git(["worktree", "prune"]);
     }
   }
 

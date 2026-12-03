@@ -1,14 +1,17 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { readFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import * as THREE from "../src/vendor/three-r186.js";
+import { measuredColours } from "../src/models/colour-palette.js";
 import { geographicBuildings } from "../src/models/skyline-geography-data.js";
 import { createGeographicBuilding } from "../src/models/skyline-geography.js";
-import { compact, escapeHtml, niceTicks } from "../scripts/metrics/lib/charts.js";
+import { compact, escapeHtml, niceTicks, sparkline } from "../scripts/metrics/lib/charts.js";
 import { historyFile, parseHistory, parseSubject, schemaVersion, serializeHistory, type CommitRecord, type History } from "../scripts/metrics/lib/history.js";
 import { classify, summarizeTokei } from "../scripts/metrics/lib/lines.js";
-import { buildingIds, countAudits, parseQueue } from "../scripts/metrics/lib/queue.js";
-import { queueChanges, renderMetricsPage } from "../scripts/metrics/page.js";
+import { buildingId, buildingIds, columnParts, countAudits, parseQueue } from "../scripts/metrics/lib/queue.js";
+import { metricsPage, queueChanges, renderMetricsPage, writeMetricsPage } from "../scripts/metrics/page.js";
 import { measureGroup, probe } from "../scripts/metrics/probe-buildings.js";
 
 // `bun run metrics` records docs/metrics/history.json from detached checkouts of main, and the
@@ -67,7 +70,11 @@ describe("measuring a checkout", () => {
       expect({ id: record.id, triangles: buildings![record.id]![0] }).toEqual({ id: record.id, triangles: model.triangleCount });
       expect(names![record.id]![0]).toBe(record.name);
     }
-    expect(Object.keys(colours!).length).toBeGreaterThan(0);
+    // A material whose entry is null stays grey, so only the measured ones count.
+    for (const [id, materials] of Object.entries(measuredColours)) {
+      expect({ id, measured: colours![id] }).toEqual({ id, measured: Object.values(materials).filter((value) => value !== null).length });
+    }
+    expect(Object.entries(measuredColours).some(([id, materials]) => colours![id]! < Object.keys(materials).length)).toBe(true);
   });
 
   test("a checkout from before the geographic registry has no buildings", async () => {
@@ -83,12 +90,27 @@ describe("measuring a checkout", () => {
     ].join("\n"));
     expect(queue).toEqual({ "FID-A-001": { status: "implemented", buildings: "Alpha / `a`" }, "FID-COL-001": { status: "open", buildings: "Alpha, Beta" } });
     expect(() => parseQueue("| FID-X-001 | Alpha | Gap. | High | pondering | 2026-10-04 | Next. |")).toThrow("unknown status pondering");
-    const names = { a: ["Alpha Tower", "Alpha"], b: ["The Beta Building", "Beta"], s: ["Swissôtel Chicago", "Swissôtel"] };
+    const names = { a: ["Alpha Tower", "Alpha"], b: ["The Beta Building", "Beta"], s: ["Swissôtel Chicago", "Swissôtel"], c: ["Cross and Shield Tower", "Cross"], n: ["180 North Michigan Avenue", "180 N Michigan"], m: ["Six North Michigan", "Six North"] };
     expect(buildingIds("Alpha / `a`", names)).toEqual(["a"]);
-    // Names match without "The", accents or their order, split at commas, "and" and slashes.
-    expect(buildingIds("Swissotel, Beta Building and Alpha", names)).toEqual(["s", "b", "a"]);
+    // Parts split at commas and slashes, never at "and", which names hold; they match without
+    // "The" or accents, or as the one building whose name holds all their words.
+    expect(buildingIds("Swissotel, Beta Building, Cross and Shield Tower", names)).toEqual(["s", "b", "c"]);
     expect(buildingIds("Alpha Tower / Beta", names)).toEqual(["a", "b"]);
+    expect(buildingId("180 North Michigan", names)).toBe("n");
+    expect(buildingId("North Michigan", names)).toBeUndefined();
     expect(buildingIds("Render evidence", names)).toEqual([]);
+  });
+
+  test("resolves every building each row of the fidelity queue names", async () => {
+    const { names } = await probe(root);
+    const queue = parseQueue(readFileSync(path.join(root, "docs/building-fidelity.md"), "utf8"));
+    expect(Object.keys(queue).length).toBeGreaterThan(40);
+    for (const [id, { buildings }] of Object.entries(queue)) {
+      const found = buildingIds(buildings, names!);
+      // FID-CAP-001 is about render evidence, not a building.
+      const expected = id === "FID-CAP-001" ? 0 : buildings.includes("`") ? [...buildings.matchAll(/`/g)].length / 2 : columnParts(buildings).length;
+      expect({ id, buildings, found: found.length }).toEqual({ id, buildings, found: expected });
+    }
   });
 
   test("counts the building reference audits and their dated entries", () => {
@@ -139,6 +161,7 @@ describe("the recorded history", () => {
     expect(broken((record) => { record["revision"] = "abc"; })).toThrow("bun run metrics --full");
     expect(() => parseHistory(JSON.stringify({ ...synthetic([]), schemaVersion: schemaVersion + 1 }))).toThrow(`not ${schemaVersion}`);
     expect(() => parseHistory(serializeHistory(synthetic([commit(1), commit(1)])))).toThrow("recorded twice");
+    expect(() => parseHistory(serializeHistory(synthetic([])))).toThrow("has no commits");
   });
 });
 
@@ -165,12 +188,30 @@ describe("the metrics page", () => {
       commit(1),
       commit(2, { buildings: { a: [100, 300, 2, 2, 10, 50] }, queue: { "FID-A-001": "open" }, colours: { a: 1 } }),
       commit(3, { buildings: { a: [160, 480, 3, 2, 12, 50], b: [40, 120, 1, 1, 4, 20] }, queue: { "FID-A-001": "implemented" }, colours: { a: 2, b: 0 } }),
+      commit(4, { buildings: { a: [160, 480, 3, 2, 12, 50] }, queue: { "FID-A-001": "implemented" }, colours: { a: 2 } }),
     ]));
     expect(page).toContain("Alpha Tower");
     expect(page).toContain("+100");
+    // Removing a building changes the geometry too, and names it.
+    expect(page).toMatch(/−40<\/td><td class="text">Beta<\/td>/);
     expect(page).toContain("FID-A-001 open → implemented");
     expect(queueChanges(null, { "FID-A-001": "open" })).toEqual(["queue opened with 1 items"]);
     expect(queueChanges({ "FID-A-001": "open", "FID-B-001": "open" }, { "FID-A-001": "open", "FID-C-001": "ready" })).toEqual(["FID-C-001 added as ready", "FID-B-001 removed"]);
+  });
+
+  test("writes the page into a site directory as metrics/index.html", async () => {
+    const site = await mkdtemp(path.join(os.tmpdir(), "skyline-metrics-"));
+    try {
+      await writeMetricsPage(site);
+      expect(await readFile(path.join(site, metricsPage), "utf8")).toBe(renderMetricsPage(history));
+    } finally {
+      await rm(site, { recursive: true, force: true });
+    }
+  });
+
+  test("draws a one-commit trend as a point", () => {
+    expect(sparkline([5], "one")).toContain("<circle");
+    expect(sparkline([5, 6], "two")).toContain("<polyline");
   });
 
   test("labels axes with round numbers", () => {
