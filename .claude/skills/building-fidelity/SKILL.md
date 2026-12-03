@@ -60,10 +60,13 @@ ID to a dated research entry. For each input record:
 Keep concise findings and links in Git, not just chat or temporary downloads.
 For changeable binary references a SHA-256 helps identify the inspected version;
 keep third-party files out of the repo unless their reuse rights permit it.
-Original render comparisons may be committed. References must never become
-runtime network dependencies. Preserve earlier dated findings and explain
-superseded assumptions. Distinguish the 2013 panorama from later renovations;
-record the era represented by a change rather than silently mixing dates.
+Original render comparisons may be committed as PNGs under `docs/fidelity/`,
+which `binaries.allow` in `agent-tool.json` permits; AGENTS.md's Binary files
+section lists the allowed paths and says how one is added.
+References must never become runtime network dependencies. Preserve earlier
+dated findings and explain superseded assumptions. Distinguish the 2013
+panorama from later renovations; record the era represented by a change rather
+than silently mixing dates.
 
 ## Colour evidence and material decisions
 
