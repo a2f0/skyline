@@ -62,6 +62,9 @@
       }
     ]
   },
+  "binaries": {
+    "allow": ["src/skyline.jpg", "docs/fidelity/**/*.png"]
+  },
   "pushGate": {
     "steps": [
       { "label": "attribution", "command": ["bun", "scripts/checks/check-coauthors.ts", "--push-gate"] }
