@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { VIEWER_MODULES, writeViewerModules } from "./viewer-modules.js";
+import { metricsPage, writeMetricsPage } from "../metrics/page.js";
 
 export const root = path.resolve(import.meta.dirname, "../..");
 // Entries below are paths within src/, and each keeps that path in dist/.
@@ -93,12 +94,14 @@ async function sourceEntries(): Promise<{ static: string[]; compiled: string[] }
   return { static: staticSet, compiled };
 }
 
-// The standalone site's own root files: its favicons, which agent-tool renders from
-// assets/brand/logo.svg as the `favicons` target in agent-tool.json, and its `_headers`. Only the
-// deployed site serves them, at its root, and its pages link the favicons there. The package's
+// The standalone site's own files: its favicons, which agent-tool renders from
+// assets/brand/logo.svg as the `favicons` target in agent-tool.json, its `_headers`, and the
+// metrics page at /metrics/, which scripts/metrics/page.ts renders from docs/metrics/history.json.
+// Only the deployed site serves them, and its pages link the favicons at its root. The package's
 // viewer assets leave them out: a host that mounts the viewer or serves its pages from a
-// subdirectory keeps its own icons and response headers, and a GitHub source build runs without
-// Skyline's development dependencies, agent-tool among them.
+// subdirectory keeps its own icons and response headers, the metrics describe this repository
+// rather than the viewer, and a GitHub source build runs without Skyline's development
+// dependencies, agent-tool among them.
 export interface SiteOptions {
   /** Also writes the deployed site's root files into dist/. The site build, its deploy and verification do. */
   deployed?: boolean;
@@ -131,13 +134,18 @@ export async function renderFavicons(destination: string = dist): Promise<void> 
   await images(["build", "favicons", "--out", destination]);
 }
 
+/** The files only the deployed site serves: the favicons and the metrics page. */
+export async function deployedFiles(): Promise<string[]> {
+  return [...await faviconFiles(), metricsPage].sort();
+}
+
 // Every file dist/ will serve: the compiled module paths (one .js per .ts) and the
-// static assets, and the favicons for the deployed site. The package suite checks the viewer
+// static assets, and the favicons and metrics page for the deployed site. The package suite checks the viewer
 // assets against the set without them; scripts/deploy/verify-deploy.ts checks the
 // deployed site against the set with them. `_headers` is configuration, never served.
 export async function publishedFiles({ deployed = false }: SiteOptions = {}): Promise<string[]> {
   const { static: staticSet, compiled } = await sourceEntries();
-  return [...compiled.map((entry) => entry.replace(/\.ts$/, ".js")), ...staticSet, ...dependencyFiles.map(({ to }) => to), VIEWER_MODULES, ...(deployed ? await faviconFiles() : [])].sort();
+  return [...compiled.map((entry) => entry.replace(/\.ts$/, ".js")), ...staticSet, ...dependencyFiles.map(({ to }) => to), VIEWER_MODULES, ...(deployed ? await deployedFiles() : [])].sort();
 }
 
 // Compiles the browser module graph into dist/, keeping each module's path
@@ -169,8 +177,9 @@ export async function buildSite({ deployed = false }: SiteOptions = {}) {
   if (deployed) {
     await renderFavicons();
     await writeSiteHeaders();
+    await writeMetricsPage(dist);
   }
-  const entries = [...compiled.map((entry) => entry.replace(/\.ts$/, ".js")), ...staticSet, ...dependencyFiles.map(({ to }) => to), VIEWER_MODULES, ...(deployed ? await faviconFiles() : [])];
+  const entries = [...compiled.map((entry) => entry.replace(/\.ts$/, ".js")), ...staticSet, ...dependencyFiles.map(({ to }) => to), VIEWER_MODULES, ...(deployed ? await deployedFiles() : [])];
   const sizes = await Promise.all(entries.map(async (entry) => {
     try {
       return (await stat(path.join(dist, entry))).size;

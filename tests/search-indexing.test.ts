@@ -3,6 +3,7 @@ import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { publishedFiles, robotsTag, src, writeSiteHeaders } from "../scripts/build/build-site.js";
+import { metricsPage, readHistory, renderMetricsPage } from "../scripts/metrics/page.js";
 
 // skyline.devopsrockstars.com is the package's viewer and study site, kept out of search by design
 // (#17). Every page asks to be left out with a robots meta tag, which travels with the copies other
@@ -10,6 +11,8 @@ import { publishedFiles, robotsTag, src, writeSiteHeaders } from "../scripts/bui
 // X-Robots-Tag to every response, reaching the drawings, models and scripts that no meta tag can.
 // The package's viewer assets carry no `_headers` (tests/package.test.ts), so a host serving a copy
 // keeps its own headers. scripts/deploy/verify-deploy.ts checks the header on the live site.
+// The deployed site's metrics page is rendered at build time rather than kept in src/, so it is
+// read as the build renders it.
 
 const directives = (value: string) => value.split(",").map((directive) => directive.trim().toLowerCase()).filter(Boolean);
 
@@ -36,10 +39,12 @@ describe("search indexing", () => {
   afterAll(async () => { if (written) await rm(written, { recursive: true, force: true }); });
 
   test("every page asks search engines to leave it out and names no URL for them", async () => {
-    const pages = (await publishedFiles()).filter((file) => file.endsWith(".html"));
+    const pages = (await publishedFiles({ deployed: true })).filter((file) => file.endsWith(".html"));
     expect(pages).toContain("index.html");
+    expect(pages).toContain(metricsPage);
     for (const page of pages) {
-      const { robots, urls } = searchTags(await readFile(path.join(src, page), "utf8"));
+      const html = page === metricsPage ? renderMetricsPage(await readHistory()) : await readFile(path.join(src, page), "utf8");
+      const { robots, urls } = searchTags(html);
       expect({ page, robots: robots.length, noindex: robots.some((content) => directives(content).includes("noindex")), urls })
         .toEqual({ page, robots: 1, noindex: true, urls: [] });
     }

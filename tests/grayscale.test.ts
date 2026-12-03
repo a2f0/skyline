@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { readHistory, renderMetricsPage } from "../scripts/metrics/page.js";
 
 // Skyline is drawn in greys: every colour the repository writes, in its pages, styles,
 // drawings, models, scripts and tests, has equal red, green and blue. The photograph the
@@ -63,6 +64,16 @@ describe("grayscale", () => {
       return colours(bytes.toString("utf8")).map(({ colour, line }) => `${file}:${line} ${colour}`);
     });
     expect(coloured).toEqual([]);
+  });
+
+  test("the deployed metrics page, rendered from the committed history, is grey", async () => {
+    // The page is generated, not tracked, so the scan above sees only the code that draws it. Its
+    // stylesheet, tags and attributes can paint; its text, where "#145" names a pull request, cannot.
+    const page = renderMetricsPage(await readHistory());
+    const stylesheet = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1]!).join("\n");
+    expect(stylesheet).toContain("--ink");
+    const markup = page.replace(/<style>[\s\S]*?<\/style>/g, "").replace(/>[^<]*</g, "><");
+    expect(colours(`${stylesheet}\n${markup}`).map(({ colour }) => colour)).toEqual([]);
   });
 
   test("exempts only agent-tool's skill copies", () => {

@@ -37,3 +37,5 @@
   re-exporting the drawing.
 - [Deploying](deploying.md): publishing to Cloudflare, keeping the site out of search, deploy
   verification, the custom domain, and the local secrets link.
+- [Metrics](metrics.md): the `/metrics/` page, what `bun run metrics` measures at each commit on
+  `main`, and how to refresh it.

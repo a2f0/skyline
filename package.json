@@ -1,6 +1,6 @@
 {
   "name": "@a2f0/skyline",
-  "version": "0.2.80",
+  "version": "0.2.81",
   "description": "Interactive Chicago skyline viewer and reusable Three.js building models",
   "license": "UNLICENSED",
   "repository": {
@@ -78,6 +78,7 @@
     "prepack": "bun run build:package",
     "prepublishOnly": "bun run check",
     "fidelity": "bun scripts/fidelity/fidelity-report.ts",
+    "metrics": "bun scripts/metrics/collect.ts",
     "renders": "bun scripts/fidelity/render-study.ts",
     "vendor:three": "bun scripts/build/vendor-three.ts",
     "deploy": "scripts/deploy/deploy.sh",

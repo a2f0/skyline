@@ -1,2 +1,4 @@
 # Preserve upstream shader whitespace and collapse the generated dependency in PRs.
 src/vendor/three-r186.js linguist-vendored linguist-generated -whitespace
+# `bun run metrics` writes the metrics history; collapse it in PRs too.
+docs/metrics/history.json linguist-generated
