@@ -275,11 +275,11 @@ establish signer identity/trust. Sign an unsigned HEAD with
 `git commit --amend -S --no-edit`, or rewrite older commits using `--gpg-sign`.
 
 Binary files may be committed only at the paths `binaries.allow` in `agent-tool.json` lists:
-`src/skyline.jpg` and `docs/fidelity/**/*.png`. The gate reads that list from the commit where
-the pushed branch meets `main`, never from the pushed commits, so a change cannot allow its own
-binaries; `bun run agent-tool checks binaries --all` checks every tracked file against `HEAD`'s
-list. The paths are the owner's decision: a new one lands in its own PR before the files it
-allows.
+`src/skyline.jpg` and `docs/fidelity/**/*.png`. The gate and `bun run agent-tool checks binaries`
+read that list from the commit a change starts from (where the branch meets `main`, or `HEAD`
+for `--staged` and `--all`), never from the change itself, so a change cannot allow its own
+binaries; `--all` checks every tracked file against `HEAD`'s committed list. The paths are the
+owner's decision: a new one lands in its own PR before the files it allows.
 
 A pushed ref's commits are those its new tip reaches and no commit the destination
 advertises does: agent-tool lists the push URL's refs with `git ls-remote` rather than
