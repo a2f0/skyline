@@ -52,11 +52,14 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
   }
   const known = new Map(previous?.commits.map((commit) => [commit.revision, commit]));
   const pending = targets.filter(({ revision }) => !known.has(revision));
-  let tokeiVersion: string;
-  try {
-    tokeiVersion = execFileSync("tokei", ["--version"], { encoding: "utf8" }).trim();
-  } catch (cause) {
-    throw new Error("bun run metrics counts lines with tokei, which is not on PATH: install it (brew install tokei) and run again.", { cause });
+  // With nothing to measure, the history keeps the tokei that counted it.
+  let tokeiVersion = previous?.tokeiVersion ?? "";
+  if (pending.length) {
+    try {
+      tokeiVersion = execFileSync("tokei", ["--version"], { encoding: "utf8" }).trim();
+    } catch (cause) {
+      throw new Error("bun run metrics counts lines with tokei, which is not on PATH: install it (brew install tokei) and run again.", { cause });
+    }
   }
   if (previous && pending.length && previous.tokeiVersion !== tokeiVersion) {
     console.warn(`The history was counted with ${previous.tokeiVersion}, and this is ${tokeiVersion}: run --full if their counts differ.`);
@@ -66,8 +69,8 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
   if (pending.length) {
     const parent = mkdtempSync(path.join(os.tmpdir(), "skyline-metrics-"));
     const checkout = path.join(parent, "checkout");
-    git(["worktree", "add", "--detach", "--quiet", checkout, pending[0]!.revision]);
     try {
+      git(["worktree", "add", "--detach", "--quiet", checkout, pending[0]!.revision]);
       for (const [index, target] of pending.entries()) {
         git(["checkout", "--detach", "--force", "--quiet", target.revision], checkout);
         git(["clean", "-fdq"], checkout);

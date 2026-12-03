@@ -62,7 +62,9 @@ function axes(ticks: number[], y: (value: number) => number, columns: Column[], 
   const labels = columns.flatMap(({ label }, index) => {
     if (!label || x(index) - last < 46) return [];
     last = x(index);
-    return [`<text class="tick" x="${x(index).toFixed(1)}" y="${height - 10}" text-anchor="middle">${escapeHtml(label)}</text>`];
+    // A label centred on the last columns would run past the chart's right edge.
+    const anchor = x(index) > width - padRight - 24 ? "end" : "middle";
+    return [`<text class="tick" x="${x(index).toFixed(1)}" y="${height - 10}" text-anchor="${anchor}">${escapeHtml(label)}</text>`];
   });
   return grid.join("") + labels.join("");
 }

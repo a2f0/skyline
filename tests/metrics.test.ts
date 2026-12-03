@@ -99,6 +99,8 @@ describe("measuring a checkout", () => {
     expect(buildingId("180 North Michigan", names)).toBe("n");
     expect(buildingId("North Michigan", names)).toBeUndefined();
     expect(buildingIds("Render evidence", names)).toEqual([]);
+    // A backticked word is an ID only when the registry holds it, not when an object inherits it.
+    expect(buildingIds("`constructor`", names)).toEqual([]);
   });
 
   test("resolves every building each row of the fidelity queue names", async () => {
@@ -159,6 +161,8 @@ describe("the recorded history", () => {
     expect(broken((record) => { record["buildings"] = { a: [1, 2, 3] }; })).toThrow("malformed building measure");
     expect(broken((record) => { record["queue"] = { "FID-A-001": "pondering" }; })).toThrow("unknown queue status");
     expect(broken((record) => { record["revision"] = "abc"; })).toThrow("bun run metrics --full");
+    // The page reads the day from the date's first ten characters, so a date must be ISO 8601.
+    expect(broken((record) => { record["date"] = "December 3, 2026"; })).toThrow("has no ISO 8601 date");
     expect(() => parseHistory(JSON.stringify({ ...synthetic([]), schemaVersion: schemaVersion + 1 }))).toThrow(`not ${schemaVersion}`);
     expect(() => parseHistory(serializeHistory(synthetic([commit(1), commit(1)])))).toThrow("recorded twice");
     expect(() => parseHistory(serializeHistory(synthetic([])))).toThrow("has no commits");

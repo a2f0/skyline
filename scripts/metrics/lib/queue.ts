@@ -50,7 +50,7 @@ export const columnParts = (column: string) => column.split(/,|\s\/\s/).map((par
 
 /** The registry IDs a row's building column names, given each ID's names. */
 export function buildingIds(column: string, names: Record<string, string[]>): string[] {
-  const coded = [...column.matchAll(/`([a-z0-9-]+)`/g)].map((match) => match[1]!).filter((id) => id in names);
+  const coded = [...column.matchAll(/`([a-z0-9-]+)`/g)].map((match) => match[1]!).filter((id) => Object.hasOwn(names, id));
   if (coded.length) return [...new Set(coded)];
   return [...new Set(columnParts(column).map((part) => buildingId(part, names)).filter((id): id is string => id !== undefined))];
 }

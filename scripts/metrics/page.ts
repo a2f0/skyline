@@ -123,7 +123,7 @@ function buildingsSection(history: History, { commits, scene, buildingCount }: D
     const [triangles, , meshCount, materials, segments, height] = measure;
     const name = history.names[id]?.[0] ?? id;
     return `<tr><th scope="row">${escapeHtml(name)}<small><code>${escapeHtml(id)}</code></small></th>`
-      + `<td>${formatNumber(triangles)}</td><td>${(triangles / total * 100).toFixed(1)}%</td><td>${formatNumber(meshCount)}</td><td>${formatNumber(materials)}</td><td>${formatNumber(segments)}</td><td>${height.toFixed(1)}</td>`
+      + `<td>${formatNumber(triangles)}</td><td>${(total ? triangles / total * 100 : 0).toFixed(1)}%</td><td>${formatNumber(meshCount)}</td><td>${formatNumber(materials)}</td><td>${formatNumber(segments)}</td><td>${height.toFixed(1)}</td>`
       + `<td>${formatNumber(current.colours?.[id] ?? 0)}</td><td>${done} / ${open}</td><td>${changes}</td><td>${first ? link(first) : ""}</td><td>${last ? `${link(last)} <small>${formatDay(day(last))}</small>` : ""}</td>`
       + `<td>${sparkline(trend, `${name}: ${formatNumber(trend[0]!)} to ${formatNumber(triangles)} triangles`)}</td></tr>`;
   });

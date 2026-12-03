@@ -81,7 +81,8 @@ function checkCommit(value: unknown, index: number): CommitRecord {
   if (!isRecord(value)) fail(where, "is not an object");
   const { revision, date, pr, type, subject, lines, buildings, colours, queue, audits } = value;
   if (typeof revision !== "string" || !/^[0-9a-f]{40}$/.test(revision)) fail(where, "has no full revision");
-  if (typeof date !== "string" || Number.isNaN(Date.parse(date))) fail(revision, "has no date");
+  // The page reads the day from the date's first ten characters.
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(date) || Number.isNaN(Date.parse(date))) fail(revision, "has no ISO 8601 date");
   if (pr !== null && !(Number.isSafeInteger(pr) && (pr as number) > 0)) fail(revision, "has a malformed pull request number");
   if (type !== null && typeof type !== "string") fail(revision, "has a malformed type");
   if (typeof subject !== "string") fail(revision, "has no subject");
