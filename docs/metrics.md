@@ -73,8 +73,8 @@ The page shows whatever history is committed, so refresh the history, ship it, a
    `origin/main` that the history does not hold yet; `--ref <ref>` measures another branch's
    history, and `--full` measures every commit again. A full run takes about a minute and a half.
    It checks each measured record before writing anything, naming the commit when the probe
-   misreads one. Run one at a time: each run first removes any checkout an interrupted run left
-   in the temporary directory.
+   misreads one. Each run first removes any checkout that an interrupted run left in the
+   temporary directory, keeping those of runs still going in other worktrees.
 2. Ship the changed `docs/metrics/history.json` as `chore(metrics): record history`.
 3. Once it merges, deploy from the updated `main` ([Deploying](deploying.md)).
    `bun run verify:deploy` then checks the live `/metrics/` byte for byte.

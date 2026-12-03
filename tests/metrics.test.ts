@@ -9,7 +9,7 @@ import { geographicBuildings } from "../src/models/skyline-geography-data.js";
 import { createGeographicBuilding } from "../src/models/skyline-geography.js";
 import { compact, escapeHtml, lineChart, niceTicks, sparkline } from "../scripts/metrics/lib/charts.js";
 import { checkCommit, historyFile, parseHistory, parseSubject, schemaVersion, serializeHistory, type CommitRecord, type History } from "../scripts/metrics/lib/history.js";
-import { mergeHistory, planRun, staleWorktrees, worktreePrefix, type Measurement } from "../scripts/metrics/lib/run.js";
+import { mergeHistory, ownerFile, planRun, runIsLive, staleWorktrees, worktreePrefix, type Measurement } from "../scripts/metrics/lib/run.js";
 import { classify, summarizeTokei } from "../scripts/metrics/lib/lines.js";
 import { buildingId, buildingIds, columnParts, countAudits, parseQueue } from "../scripts/metrics/lib/queue.js";
 import { metricsPage, queueChanges, renderMetricsPage, writeMetricsPage } from "../scripts/metrics/page.js";
@@ -218,13 +218,22 @@ describe("a collector run", () => {
 
   test("finds the checkouts an interrupted run left, and only those", () => {
     const temporary = "/private/var/folders/tmp";
+    const stopped = `${temporary}/${worktreePrefix}AbC123`, going = `${temporary}/${worktreePrefix}Live99`;
     const porcelain = [
       "worktree /work/skyline", "HEAD 1", "branch refs/heads/main", "",
-      `worktree ${temporary}/${worktreePrefix}AbC123/checkout`, "HEAD 2", "detached", "",
-      `worktree ${temporary}/other-tool/checkout`, "HEAD 3", "detached", "",
-      `worktree /elsewhere/${worktreePrefix}x/checkout`, "HEAD 4", "detached", "",
+      `worktree ${stopped}/checkout`, "HEAD 2", "detached", "",
+      `worktree ${going}/checkout`, "HEAD 3", "detached", "",
+      `worktree ${temporary}/other-tool/checkout`, "HEAD 4", "detached", "",
+      `worktree /elsewhere/${worktreePrefix}x/checkout`, "HEAD 5", "detached", "",
     ].join("\n");
-    expect(staleWorktrees(porcelain, temporary)).toEqual([`${temporary}/${worktreePrefix}AbC123/checkout`]);
+    // A run still going in a sibling worktree keeps its checkout.
+    expect(staleWorktrees(porcelain, temporary, (directory) => directory === going)).toEqual([`${stopped}/checkout`]);
+  });
+
+  test("tells a live run from its owner file", () => {
+    const files: Record<string, string> = { [`/t/a/${ownerFile}`]: "41\n", [`/t/b/${ownerFile}`]: "42\n", [`/t/c/${ownerFile}`]: "not a pid" };
+    const read = (file: string) => files[file] ?? null, alive = (pid: number) => pid === 41;
+    expect(["/t/a", "/t/b", "/t/c", "/t/d"].map((directory) => runIsLive(directory, read, alive))).toEqual([true, false, false, false]);
   });
 });
 

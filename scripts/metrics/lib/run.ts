@@ -14,6 +14,8 @@ export interface Measurement {
 
 /** The prefix of each run's temporary directory, which holds its detached checkout. */
 export const worktreePrefix = "skyline-metrics-";
+/** The file in a run's temporary directory that names the process running it. */
+export const ownerFile = "owner.pid";
 
 /**
  * What a run measures: every target with --full or when the recorded history cannot be read
@@ -60,12 +62,23 @@ export function mergeHistory(targets: readonly { revision: string }[], measured:
 
 /**
  * The checkouts, from `git worktree list --porcelain`, that an interrupted run left: those whose
- * parent is a run's temporary directory in `temporary`. A finished run removes its own.
+ * parent is a run's temporary directory in `temporary` and whose run is no longer running, as
+ * `running` tells from that directory. A finished run removes its own; a run in another worktree
+ * of the same repository keeps its.
  */
-export function staleWorktrees(porcelain: string, temporary: string): string[] {
+export function staleWorktrees(porcelain: string, temporary: string, running: (directory: string) => boolean): string[] {
   return porcelain.split("\n").filter((line) => line.startsWith("worktree ")).map((line) => line.slice("worktree ".length))
     .filter((checkout) => {
       const parent = path.dirname(checkout);
-      return path.dirname(parent) === temporary && path.basename(parent).startsWith(worktreePrefix);
+      return path.dirname(parent) === temporary && path.basename(parent).startsWith(worktreePrefix) && !running(parent);
     });
+}
+
+/**
+ * Whether the run that made `directory` is still running: its owner file names a live process. A
+ * run writes the file before it adds its checkout, so a checkout without one is not running.
+ */
+export function runIsLive(directory: string, read: (file: string) => string | null, alive: (pid: number) => boolean): boolean {
+  const pid = Number(read(path.join(directory, ownerFile))?.trim());
+  return Number.isSafeInteger(pid) && pid > 0 && alive(pid);
 }

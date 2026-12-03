@@ -10,7 +10,7 @@ import { checkoutGitOptions } from "../lib/git.js";
 import { checkCommit, historyFile, parseHistory, parseSubject, serializeHistory, type CommitRecord } from "./lib/history.js";
 import { summarizeTokei } from "./lib/lines.js";
 import { countAudits, parseQueue } from "./lib/queue.js";
-import { mergeHistory, planRun, staleWorktrees, worktreePrefix, type Measurement } from "./lib/run.js";
+import { mergeHistory, ownerFile, planRun, runIsLive, staleWorktrees, worktreePrefix, type Measurement } from "./lib/run.js";
 import type { ProbeResult } from "./probe-buildings.js";
 
 const usage = `Usage: bun run metrics [--ref <ref>] [--full]
@@ -60,10 +60,21 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
     console.warn(`The history was counted with ${previous.tokeiVersion}, and this is ${tokeiVersion}: run --full if their counts differ.`);
   }
 
-  // A run stopped before its cleanup leaves its checkout registered; remove those first. Git
-  // records each checkout's real path, so the temporary directory is resolved the same way.
+  // A run stopped before its cleanup leaves its checkout registered; remove those whose run has
+  // exited, keeping a live run's in a sibling worktree. Git records each checkout's real path, so
+  // the temporary directory is resolved the same way.
   const temporary = realpathSync(os.tmpdir());
-  for (const checkout of staleWorktrees(git(["worktree", "list", "--porcelain"]), temporary)) {
+  const read = (file: string) => existsSync(file) ? readFileSync(file, "utf8") : null;
+  const alive = (pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (error) {
+      // EPERM: the process exists but belongs to someone else.
+      return (error as NodeJS.ErrnoException).code === "EPERM";
+    }
+  };
+  for (const checkout of staleWorktrees(git(["worktree", "list", "--porcelain"]), temporary, (directory) => runIsLive(directory, read, alive))) {
     console.warn(`Removing ${checkout}, which an interrupted run left.`);
     try {
       git(["worktree", "remove", "--force", checkout]);
@@ -78,13 +89,16 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
   if (pending.length) {
     const parent = mkdtempSync(path.join(temporary, worktreePrefix));
     const checkout = path.join(parent, "checkout");
+    writeFileSync(path.join(parent, ownerFile), `${process.pid}\n`);
     try {
       git([...noHooks, "worktree", "add", "--detach", "--quiet", checkout, pending[0]!.revision]);
       for (const [index, target] of pending.entries()) {
         git([...noHooks, "checkout", "--detach", "--force", "--quiet", target.revision], checkout);
         git(["clean", "-fdq"], checkout);
         const lines = summarizeTokei(execFileSync("tokei", ["--output", "json", "--files", "--exclude", "/vendor", "--exclude", "/src/vendor", "."], { cwd: checkout, encoding: "utf8", maxBuffer: 1 << 28 }));
-        const probe = JSON.parse(execFileSync(process.execPath, [probeScript, checkout], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 })) as ProbeResult;
+        const output: unknown = JSON.parse(execFileSync(process.execPath, [probeScript, checkout], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }));
+        if (typeof output !== "object" || output === null || !("buildings" in output)) throw new Error(`The building probe printed no result for ${target.revision}.`);
+        const probe = output as ProbeResult;
         const queueFile = path.join(checkout, "docs/building-fidelity.md");
         const queue = existsSync(queueFile) ? parseQueue(readFileSync(queueFile, "utf8")) : null;
         // Checked here, so a revision the probe misreads is named before anything is written.
