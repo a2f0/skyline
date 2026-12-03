@@ -1,6 +1,6 @@
 {
   "name": "@a2f0/skyline",
-  "version": "0.2.79",
+  "version": "0.2.80",
   "description": "Interactive Chicago skyline viewer and reusable Three.js building models",
   "license": "UNLICENSED",
   "repository": {
@@ -90,7 +90,8 @@
   },
   "overrides": {
     "miniflare@5.20261019.1-beta": {
-      "undici": "7.30.1"
+      "undici": "7.30.1",
+      "ws": "8.23.1"
     }
   },
   "devDependencies": {
