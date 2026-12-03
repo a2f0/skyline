@@ -2,14 +2,15 @@
 // does not hold yet, each in one temporary detached checkout of that commit, and keeps the rest.
 // See docs/metrics.md for what it measures and how the page is published.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { command } from "../lib/command.js";
 import { checkoutGitOptions } from "../lib/git.js";
-import { historyFile, parseHistory, parseSubject, schemaVersion, serializeHistory, type CommitRecord, type History } from "./lib/history.js";
+import { checkCommit, historyFile, parseHistory, parseSubject, serializeHistory, type CommitRecord } from "./lib/history.js";
 import { summarizeTokei } from "./lib/lines.js";
-import { buildingIds, countAudits, parseQueue, type QueueItem } from "./lib/queue.js";
+import { countAudits, parseQueue } from "./lib/queue.js";
+import { mergeHistory, planRun, staleWorktrees, worktreePrefix, type Measurement } from "./lib/run.js";
 import type { ProbeResult } from "./probe-buildings.js";
 
 const usage = `Usage: bun run metrics [--ref <ref>] [--full]
@@ -44,16 +45,8 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
     return { revision: revision!, date: date!, subject: subject.join("\t") };
   });
 
-  let previous: History | undefined;
-  if (!values["full"] && existsSync(historyFile)) {
-    try {
-      previous = parseHistory(readFileSync(historyFile, "utf8"));
-    } catch (error) {
-      console.warn(`${(error as Error).message.split(". Run")[0]}; measuring every commit.`);
-    }
-  }
-  const known = new Map(previous?.commits.map((commit) => [commit.revision, commit]));
-  const pending = targets.filter(({ revision }) => !known.has(revision));
+  const { previous, pending, warning } = planRun(targets, existsSync(historyFile) ? readFileSync(historyFile, "utf8") : null, Boolean(values["full"]));
+  if (warning) console.warn(warning);
   // With nothing to measure, the history keeps the tokei that counted it.
   let tokeiVersion = previous?.tokeiVersion ?? "";
   if (pending.length) {
@@ -67,9 +60,23 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
     console.warn(`The history was counted with ${previous.tokeiVersion}, and this is ${tokeiVersion}: run --full if their counts differ.`);
   }
 
-  const measured = new Map<string, { record: CommitRecord; names: Record<string, string[]>; queue: Record<string, QueueItem> | null }>();
+  // A run stopped before its cleanup leaves its checkout registered; remove those first. Git
+  // records each checkout's real path, so the temporary directory is resolved the same way.
+  const temporary = realpathSync(os.tmpdir());
+  for (const checkout of staleWorktrees(git(["worktree", "list", "--porcelain"]), temporary)) {
+    console.warn(`Removing ${checkout}, which an interrupted run left.`);
+    try {
+      git(["worktree", "remove", "--force", checkout]);
+    } catch {
+      // Removing the directory below lets prune unregister it instead.
+    }
+    rmSync(path.dirname(checkout), { recursive: true, force: true });
+  }
+  git(["worktree", "prune"]);
+
+  const measured = new Map<string, Measurement>();
   if (pending.length) {
-    const parent = mkdtempSync(path.join(os.tmpdir(), "skyline-metrics-"));
+    const parent = mkdtempSync(path.join(temporary, worktreePrefix));
     const checkout = path.join(parent, "checkout");
     try {
       git([...noHooks, "worktree", "add", "--detach", "--quiet", checkout, pending[0]!.revision]);
@@ -80,12 +87,15 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
         const probe = JSON.parse(execFileSync(process.execPath, [probeScript, checkout], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 })) as ProbeResult;
         const queueFile = path.join(checkout, "docs/building-fidelity.md");
         const queue = existsSync(queueFile) ? parseQueue(readFileSync(queueFile, "utf8")) : null;
-        const record: CommitRecord = {
+        // Checked here, so a revision the probe misreads is named before anything is written.
+        const record: CommitRecord = checkCommit({
           revision: target.revision, date: target.date, ...parseSubject(target.subject), lines,
           buildings: probe.buildings, colours: probe.colours ?? null,
           queue: queue && Object.fromEntries(Object.entries(queue).map(([id, item]) => [id, item.status])),
           audits: countAudits(path.join(checkout, "docs")),
-        };
+        }, index, (where, problem) => {
+          throw new Error(`Measuring ${target.revision} gave a record that ${problem} (${where}); the probe may not read that revision's models.`);
+        });
         measured.set(target.revision, { record, names: probe.names ?? {}, queue });
         const buildings = probe.buildings ? Object.values(probe.buildings) : [];
         console.log(`[${index + 1}/${pending.length}] ${target.revision.slice(0, 9)} ${target.date.slice(0, 10)} ${buildings.length} buildings, ${buildings.reduce((sum, [triangles]) => sum + triangles, 0)} triangles, ${lines.source[1]} source lines`);
@@ -103,22 +113,7 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
     }
   }
 
-  const names = { ...previous?.names };
-  const columns = new Map<string, string>();
-  for (const { revision } of targets) {
-    const entry = measured.get(revision);
-    if (!entry) continue;
-    Object.assign(names, entry.names);
-    for (const [id, item] of Object.entries(entry.queue ?? {})) columns.set(id, item.buildings);
-  }
-  const queueBuildings = { ...previous?.queueBuildings };
-  for (const [id, column] of columns) queueBuildings[id] = buildingIds(column, names);
-  const history: History = {
-    schemaVersion, tokeiVersion,
-    names: Object.fromEntries(Object.entries(names).sort(([a], [b]) => a.localeCompare(b))),
-    queueBuildings: Object.fromEntries(Object.entries(queueBuildings).sort(([a], [b]) => a.localeCompare(b))),
-    commits: targets.map(({ revision }) => measured.get(revision)?.record ?? known.get(revision)!),
-  };
+  const history = mergeHistory(targets, measured, previous, tokeiVersion);
   mkdirSync(path.dirname(historyFile), { recursive: true });
   writeFileSync(historyFile, serializeHistory(parseHistory(serializeHistory(history))));
   console.log(`docs/metrics/history.json holds ${history.commits.length} commits (${pending.length} measured, ${history.commits.length - pending.length} kept).`);

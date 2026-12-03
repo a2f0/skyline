@@ -36,9 +36,12 @@ const link = (commit: CommitRecord) => commit.pr
   : `<a href="${repository}/commit/${commit.revision}"><code>${commit.revision.slice(0, 7)}</code></a>`;
 const heading = (commit: CommitRecord) => `${commit.type ? `${commit.type}: ` : ""}${commit.subject}`;
 
+/** A map's own entry for a key, never one every object inherits. */
+const own = <T>(map: Record<string, T>, key: string): T | undefined => Object.hasOwn(map, key) ? map[key] : undefined;
+
 /** The display name a table uses: the building's short name when it has one. */
 function shortName(history: History, id: string): string {
-  const names = history.names[id];
+  const names = own(history.names, id);
   return names?.[1] ?? names?.[0] ?? id;
 }
 
@@ -125,10 +128,10 @@ function buildingsSection(history: History, { commits, scene, buildingCount }: D
       }
       previous = value;
     }
-    const items = Object.entries(queue).filter(([item]) => history.queueBuildings[item]?.includes(id));
+    const items = Object.entries(queue).filter(([item]) => own(history.queueBuildings, item)?.includes(id));
     const done = items.filter(([, status]) => status === "implemented").length, open = items.filter(([, status]) => outstanding.includes(status)).length;
     const [triangles, , meshCount, materials, segments, height] = measure;
-    const name = history.names[id]?.[0] ?? id;
+    const name = own(history.names, id)?.[0] ?? id;
     return `<tr><th scope="row">${escapeHtml(name)}<small><code>${escapeHtml(id)}</code></small></th>`
       + `<td>${formatNumber(triangles)}</td><td>${(total ? triangles / total * 100 : 0).toFixed(1)}%</td><td>${formatNumber(meshCount)}</td><td>${formatNumber(materials)}</td><td>${formatNumber(segments)}</td><td>${height.toFixed(1)}</td>`
       + `<td>${formatNumber(current.colours?.[id] ?? 0)}</td><td>${done} / ${open}</td><td>${changes}</td><td>${first ? link(first) : ""}</td><td>${last ? `${link(last)} <small>${formatDay(day(last))}</small>` : ""}</td>`
@@ -217,7 +220,11 @@ function pullRequestsSection(history: History, { commits, scene, latest }: Deriv
     return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((id) => before[id]?.[0] !== after[id]?.[0]);
   };
   const named = (ids: string[]) => ids.length > 3 ? `${ids.slice(0, 3).map((id) => shortName(history, id)).join(", ")} and ${ids.length - 3} more` : ids.map((id) => shortName(history, id)).join(", ");
-  const geometry = scene.flatMap((value, index) => value === null || index === 0 ? [] : [{ index, delta: value - (scene[index - 1] ?? 0) }])
+  // Measured only between two commits that both mapped buildings, as the recent table's deltas are.
+  const geometry = scene.flatMap((value, index) => {
+    const before = index ? scene[index - 1] : null;
+    return value === null || before === null || before === undefined ? [] : [{ index, delta: value - before }];
+  })
     .filter(({ delta }) => delta !== 0).sort((left, right) => Math.abs(right.delta) - Math.abs(left.delta) || left.index - right.index).slice(0, 12);
   const delta = (index: number, read: (commit: CommitRecord) => number | null) => {
     const after = read(commits[index]!), before = index ? read(commits[index - 1]!) : null;
@@ -229,8 +236,8 @@ function pullRequestsSection(history: History, { commits, scene, latest }: Deriv
 <p>Every commit on main is a squash-merged pull request, ${merged} so far, and the history measures each one. The chart shows up to the last 26 weeks. Conventional types group the merges; other holds docs, chore, test and the rest.</p>
 <div class="charts wide"><div><h3>Merged per week</h3>${stackedBars({ label: "Pull requests merged per week, by type", series: [...typeGroups], groups, width: 1000, height: 220 })}</div></div>
 <h3>Largest geometry changes</h3>
-<div class="table"><table><thead><tr><th scope="col">Commit</th><th scope="col">Date</th><th scope="col" class="text">Subject</th><th scope="col">Triangles</th><th scope="col" class="text">Buildings changed</th></tr></thead>
-<tbody>${geometry.map(({ index, delta: change }) => `<tr><td>${link(commits[index]!)}</td><td>${formatDay(day(commits[index]!))}</td><td class="text">${escapeHtml(heading(commits[index]!))}</td><td>${formatSigned(change)}</td><td class="text">${escapeHtml(named(changed(index)))}</td></tr>`).join("\n")}</tbody></table></div>
+${geometry.length ? `<div class="table"><table><thead><tr><th scope="col">Commit</th><th scope="col">Date</th><th scope="col" class="text">Subject</th><th scope="col">Triangles</th><th scope="col" class="text">Buildings changed</th></tr></thead>
+<tbody>${geometry.map(({ index, delta: change }) => `<tr><td>${link(commits[index]!)}</td><td>${formatDay(day(commits[index]!))}</td><td class="text">${escapeHtml(heading(commits[index]!))}</td><td>${formatSigned(change)}</td><td class="text">${escapeHtml(named(changed(index)))}</td></tr>`).join("\n")}</tbody></table></div>` : `<p>No commit has changed the scene's triangles yet.</p>`}
 <h3>Recent pull requests</h3>
 <div class="table"><table><thead><tr><th scope="col">Commit</th><th scope="col">Date</th><th scope="col" class="text">Subject</th><th scope="col">Triangles</th><th scope="col">Source lines</th><th scope="col">Test lines</th><th scope="col">Queue changes</th></tr></thead>
 <tbody>${recent.map(({ commit, index }) => `<tr><td>${link(commit)}</td><td>${formatDay(day(commit))}</td><td class="text">${escapeHtml(heading(commit))}</td><td>${delta(index, () => scene[index] ?? null)}</td><td>${delta(index, ({ lines }) => lines.source[1])}</td><td>${delta(index, ({ lines }) => lines.test[1])}</td><td>${queueChanges(commits[index - 1]?.queue ?? null, commit.queue).length || ""}</td></tr>`).join("\n")}</tbody></table></div></section>`;

@@ -8,7 +8,8 @@ import { measuredColours } from "../src/models/colour-palette.js";
 import { geographicBuildings } from "../src/models/skyline-geography-data.js";
 import { createGeographicBuilding } from "../src/models/skyline-geography.js";
 import { compact, escapeHtml, lineChart, niceTicks, sparkline } from "../scripts/metrics/lib/charts.js";
-import { historyFile, parseHistory, parseSubject, schemaVersion, serializeHistory, type CommitRecord, type History } from "../scripts/metrics/lib/history.js";
+import { checkCommit, historyFile, parseHistory, parseSubject, schemaVersion, serializeHistory, type CommitRecord, type History } from "../scripts/metrics/lib/history.js";
+import { mergeHistory, planRun, staleWorktrees, worktreePrefix, type Measurement } from "../scripts/metrics/lib/run.js";
 import { classify, summarizeTokei } from "../scripts/metrics/lib/lines.js";
 import { buildingId, buildingIds, columnParts, countAudits, parseQueue } from "../scripts/metrics/lib/queue.js";
 import { metricsPage, queueChanges, renderMetricsPage, writeMetricsPage } from "../scripts/metrics/page.js";
@@ -169,6 +170,64 @@ describe("the recorded history", () => {
   });
 });
 
+describe("a collector run", () => {
+  const targets = (...indexes: number[]) => indexes.map((index) => ({ revision: commit(index).revision }));
+
+  test("measures only what the history lacks, or everything with --full or an unreadable history", () => {
+    const recorded = serializeHistory(synthetic([commit(1), commit(2)]));
+    const plan = planRun(targets(1, 2, 3), recorded, false);
+    expect(plan.pending).toEqual(targets(3));
+    expect(plan.previous?.commits).toHaveLength(2);
+    expect(plan.warning).toBeNull();
+    expect(planRun(targets(1, 2, 3), recorded, true)).toEqual({ previous: undefined, pending: targets(1, 2, 3), warning: null });
+    expect(planRun(targets(1, 2), null, false).pending).toEqual(targets(1, 2));
+    const unreadable = planRun(targets(1, 2), recorded.replace(`"schemaVersion": ${schemaVersion}`, `"schemaVersion": ${schemaVersion + 1}`), false);
+    expect(unreadable.pending).toEqual(targets(1, 2));
+    expect(unreadable.warning).toContain("measuring every commit");
+    expect(unreadable.warning).not.toContain("bun run metrics --full");
+  });
+
+  test("keeps recorded commits, adds measured ones in order, and carries names and queue rows forward", () => {
+    const previous = synthetic([commit(1), commit(2)]);
+    previous.queueBuildings = { "FID-A-001": ["a"], "FID-B-001": ["b"] };
+    const measured = new Map<string, Measurement>([
+      [commit(3).revision, { record: commit(3, { subject: "measured" }), names: { c: ["Gamma House", "Gamma"] }, queue: { "FID-B-001": { status: "open", buildings: "Beta, Gamma" } } }],
+      [commit(4).revision, { record: commit(4), names: { c: ["Gamma Tower", "Gamma"] }, queue: { "FID-C-001": { status: "ready", buildings: "`c`" } } }],
+    ]);
+    const history = mergeHistory(targets(2, 3, 4), measured, previous, "tokei 15.1.0");
+    // A commit main no longer holds drops out; the rest keep their order.
+    expect(history.commits.map(({ pr }) => pr)).toEqual([2, 3, 4]);
+    expect(history.commits[0]).toBe(previous.commits[1]!);
+    expect(history.commits[1]!.subject).toBe("measured");
+    expect(history.tokeiVersion).toBe("tokei 15.1.0");
+    // The later commit's names win, and every row resolves against the merged names.
+    expect(history.names).toEqual({ a: ["Alpha Tower", "Alpha"], b: ["The Beta Building", "Beta"], c: ["Gamma Tower", "Gamma"] });
+    expect(history.queueBuildings).toEqual({ "FID-A-001": ["a"], "FID-B-001": ["b", "c"], "FID-C-001": ["c"] });
+    expect(Object.keys(history.names)).toEqual(["a", "b", "c"]);
+    expect(serializeHistory(parseHistory(serializeHistory(history)))).toBe(serializeHistory(history));
+    expect(() => mergeHistory(targets(5), new Map(), previous, "tokei 15.1.0")).toThrow("neither measured nor recorded");
+  });
+
+  test("names the revision whose measurement is malformed", () => {
+    const failure = (where: string, problem: string): never => {
+      throw new Error(`measuring ${where}: ${problem}`);
+    };
+    expect(() => checkCommit({ ...commit(1), buildings: { a: [1, 2] } }, 0, failure)).toThrow(`measuring ${commit(1).revision}: holds a malformed building measure`);
+    expect(checkCommit(commit(1), 0, failure)).toEqual(commit(1));
+  });
+
+  test("finds the checkouts an interrupted run left, and only those", () => {
+    const temporary = "/private/var/folders/tmp";
+    const porcelain = [
+      "worktree /work/skyline", "HEAD 1", "branch refs/heads/main", "",
+      `worktree ${temporary}/${worktreePrefix}AbC123/checkout`, "HEAD 2", "detached", "",
+      `worktree ${temporary}/other-tool/checkout`, "HEAD 3", "detached", "",
+      `worktree /elsewhere/${worktreePrefix}x/checkout`, "HEAD 4", "detached", "",
+    ].join("\n");
+    expect(staleWorktrees(porcelain, temporary)).toEqual([`${temporary}/${worktreePrefix}AbC123/checkout`]);
+  });
+});
+
 describe("the metrics page", () => {
   test("renders the committed history the same way every time", () => {
     const page = renderMetricsPage(history);
@@ -233,6 +292,8 @@ describe("the metrics page", () => {
     const page = renderMetricsPage(synthetic([commit(1, { buildings: { a: measure } }), commit(2), commit(3, { buildings: { a: measure } })]));
     expect(page).toContain("No buildings mapped");
     expect(page).not.toContain("null buildings");
+    // Nor does the scene's return after the gap count as a geometry change.
+    expect(page).toContain("No commit has changed the scene's triangles yet.");
   });
 
   test("labels axes with round numbers", () => {

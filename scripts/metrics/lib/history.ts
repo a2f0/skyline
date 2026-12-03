@@ -66,17 +66,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isCount = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const tuple = (value: unknown, length: number) => Array.isArray(value) && value.length === length && value.every(isCount);
 
-function fail(where: string, problem: string): never {
+type Failure = (where: string, problem: string) => never;
+
+function historyFailure(where: string, problem: string): never {
   throw new Error(`docs/metrics/history.json ${where}: ${problem}. Run \`bun run metrics --full\` to measure it again.`);
 }
 
-function checkLines(where: string, lines: unknown): asserts lines is LineSummary {
+function checkLines(where: string, lines: unknown, fail: Failure): asserts lines is LineSummary {
   if (!isRecord(lines)) fail(where, "lines is not an object");
   for (const bucket of bucketNames) if (!tuple(lines[bucket], 4)) fail(where, `lines.${bucket} is not [files, code, comments, blanks]`);
   if (!isRecord(lines["modules"]) || !Object.values(lines["modules"]).every((count) => tuple(count, 4))) fail(where, "lines.modules holds a malformed count");
 }
 
-function checkCommit(value: unknown, index: number): CommitRecord {
+/** Checks one commit's record, as the history holds it or as the collector just measured it. */
+export function checkCommit(value: unknown, index: number, fail: Failure = historyFailure): CommitRecord {
   const where = `commit ${index}`;
   if (!isRecord(value)) fail(where, "is not an object");
   const { revision, date, pr, type, subject, lines, buildings, colours, queue, audits } = value;
@@ -86,7 +89,7 @@ function checkCommit(value: unknown, index: number): CommitRecord {
   if (pr !== null && !(Number.isSafeInteger(pr) && (pr as number) > 0)) fail(revision, "has a malformed pull request number");
   if (type !== null && typeof type !== "string") fail(revision, "has a malformed type");
   if (typeof subject !== "string") fail(revision, "has no subject");
-  checkLines(revision, lines);
+  checkLines(revision, lines, fail);
   if (buildings !== null && !(isRecord(buildings) && Object.values(buildings).every((measure) => tuple(measure, 6)))) fail(revision, "holds a malformed building measure");
   if (colours !== null && !(isRecord(colours) && Object.values(colours).every(isCount))) fail(revision, "holds a malformed colour count");
   if (queue !== null && !(isRecord(queue) && Object.values(queue).every((status) => statuses.includes(status as Status)))) fail(revision, "holds an unknown queue status");
@@ -95,6 +98,7 @@ function checkCommit(value: unknown, index: number): CommitRecord {
 }
 
 export function parseHistory(text: string): History {
+  const fail: Failure = historyFailure;
   const value: unknown = JSON.parse(text);
   if (!isRecord(value)) fail("", "is not an object");
   if (value["schemaVersion"] !== schemaVersion) fail("", `has schema ${String(value["schemaVersion"])}, not ${schemaVersion}`);
@@ -104,7 +108,7 @@ export function parseHistory(text: string): History {
   if (!lists(names)) fail("", "names is malformed");
   if (!lists(queueBuildings)) fail("", "queueBuildings is malformed");
   if (!Array.isArray(commits) || !commits.length) fail("", "has no commits");
-  const checked = commits.map(checkCommit);
+  const checked = commits.map((commit, index) => checkCommit(commit, index));
   const seen = new Set<string>();
   for (const { revision } of checked) {
     if (seen.has(revision)) fail(revision, "is recorded twice");
