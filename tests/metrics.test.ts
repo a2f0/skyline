@@ -308,11 +308,15 @@ describe("the metrics page", () => {
     expect(page).not.toContain("null buildings");
     // Nor does the scene's return after the gap count as a geometry change.
     expect(page).toContain("No commit has changed the scene's triangles yet.");
+    // Leaving the registry and returning unchanged is no change: one, when the building arrived.
+    expect(page).toMatch(/<code>a<\/code><\/small><\/th>(?:<td>[^<]*<\/td>){8}<td>1<\/td>/);
     // The headline figures come from the latest commit that mapped buildings, as the table's do.
-    const unmapped = renderMetricsPage(synthetic([commit(1, { buildings: { a: measure }, colours: { a: 3 } }), commit(2)]));
+    const unmapped = renderMetricsPage(synthetic([commit(1, { buildings: { a: measure }, colours: { a: 3 }, queue: { "FID-A-001": "implemented" } }), commit(2)]));
     expect(unmapped).toContain('<span class="kpi-label">Mapped buildings</span><span class="kpi-value">1</span>');
     expect(unmapped).toContain('<span class="kpi-label">Scene triangles</span><span class="kpi-value">100</span>');
     expect(unmapped).toContain('<span class="kpi-label">Measured colours</span><span class="kpi-value">3</span>');
+    expect(unmapped).toContain('<span class="kpi-label">Fidelity items</span><span class="kpi-value">1 done</span>');
+    expect(unmapped).toContain("Today 1 items are implemented");
   });
 
   test("labels axes with round numbers", () => {

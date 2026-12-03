@@ -116,10 +116,8 @@ function buildingsSection(history: History, { commits, scene, buildingCount }: D
     let first: CommitRecord | undefined, last: CommitRecord | undefined, previous: BuildingMeasure | undefined, changes = 0;
     for (const commit of commits) {
       const value = commit.buildings?.[id];
-      if (!value) {
-        previous = undefined;
-        continue;
-      }
+      // A building that leaves the registry and returns unchanged has not changed.
+      if (!value) continue;
       trend.push(value[0]);
       if (!previous || !same(value, previous)) {
         first ??= commit;
@@ -167,7 +165,7 @@ function fidelitySection({ commits }: Derived): string {
     const lines = queueChanges(commits[index - 1]?.queue ?? null, commit.queue);
     return lines.length ? [{ commit, lines }] : [];
   }).slice(-12).reverse();
-  const latest = queueCounts(commits.at(-1)!.queue);
+  const latest = queueCounts(commits.findLast(({ queue }) => queue !== null)?.queue ?? null);
   return `<section id="fidelity"><h2>Fidelity</h2>
 <p>The <a href="${repository}/blob/main/docs/building-fidelity.md">fidelity queue</a> records each known gap between a model and its evidence, and each pass that closed one; the reference audits in <code>docs/</code> hold the evidence, one dated entry per pass. ${latest ? `Today ${latest.implemented} items are implemented and ${latest.outstanding} are outstanding.` : ""}</p>
 <div class="charts">
@@ -296,7 +294,7 @@ footer{max-width:1180px;margin:40px auto 32px;padding:0 20px;font-size:12px;colo
 
 export function renderMetricsPage(history: History): string {
   const derived = derive(history), { latest, scene, buildingCount } = derived;
-  const counts = queueCounts(latest.queue);
+  const counts = queueCounts(history.commits.findLast(({ queue }) => queue !== null)?.queue ?? null);
   const merged = history.commits.filter(({ pr }) => pr !== null).length;
   // Like the Buildings section, the figures come from the latest commit that measured them.
   const mappedBuildings = buildingCount.findLast((count) => count !== null) ?? 0, triangles = scene.findLast((count) => count !== null) ?? 0;

@@ -6,7 +6,7 @@
 // revision did not have yet, such as buildings before the geographic registry (#22).
 import path from "node:path";
 import type { BuildingMeasure } from "../probe-buildings.js";
-import { bucketNames, type LineCount, type LineSummary } from "./lines.js";
+import { bucketNames, type LineSummary } from "./lines.js";
 import { statuses, type Status } from "./queue.js";
 
 export type { BuildingMeasure } from "../probe-buildings.js";
@@ -116,5 +116,3 @@ export function parseHistory(text: string, fail: Failure = historyFailure): Hist
   }
   return value as unknown as History;
 }
-
-export type { LineCount };
