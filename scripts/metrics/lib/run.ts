@@ -25,9 +25,11 @@ export function planRun<T extends { revision: string }>(targets: readonly T[], p
   let previous: History | undefined, warning: string | null = null;
   if (!full && previousText !== null) {
     try {
-      previous = parseHistory(previousText);
+      previous = parseHistory(previousText, (where, problem) => {
+        throw new Error(`docs/metrics/history.json${where ? ` ${where}` : ""}: ${problem}`);
+      });
     } catch (error) {
-      warning = `${(error as Error).message.split(". Run")[0]}; measuring every commit.`;
+      warning = `${(error as Error).message}; measuring every commit.`;
     }
   }
   const known = new Set(previous?.commits.map(({ revision }) => revision));

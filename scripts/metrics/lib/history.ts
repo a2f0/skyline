@@ -66,7 +66,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isCount = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const tuple = (value: unknown, length: number) => Array.isArray(value) && value.length === length && value.every(isCount);
 
-type Failure = (where: string, problem: string) => never;
+export type Failure = (where: string, problem: string) => never;
 
 function historyFailure(where: string, problem: string): never {
   throw new Error(`docs/metrics/history.json ${where}: ${problem}. Run \`bun run metrics --full\` to measure it again.`);
@@ -97,8 +97,8 @@ export function checkCommit(value: unknown, index: number, fail: Failure = histo
   return value as unknown as CommitRecord;
 }
 
-export function parseHistory(text: string): History {
-  const fail: Failure = historyFailure;
+/** Reads a history, failing through `fail`, which by default says to measure every commit again. */
+export function parseHistory(text: string, fail: Failure = historyFailure): History {
   const value: unknown = JSON.parse(text);
   if (!isRecord(value)) fail("", "is not an object");
   if (value["schemaVersion"] !== schemaVersion) fail("", `has schema ${String(value["schemaVersion"])}, not ${schemaVersion}`);
@@ -108,7 +108,7 @@ export function parseHistory(text: string): History {
   if (!lists(names)) fail("", "names is malformed");
   if (!lists(queueBuildings)) fail("", "queueBuildings is malformed");
   if (!Array.isArray(commits) || !commits.length) fail("", "has no commits");
-  const checked = commits.map((commit, index) => checkCommit(commit, index));
+  const checked = commits.map((commit, index) => checkCommit(commit, index, fail));
   const seen = new Set<string>();
   for (const { revision } of checked) {
     if (seen.has(revision)) fail(revision, "is recorded twice");

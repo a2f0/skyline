@@ -20,6 +20,7 @@ const usage = `Usage: bun run metrics [--ref <ref>] [--full]
 
 const root = path.resolve(import.meta.dirname, "../..");
 const probeScript = path.join(import.meta.dirname, "probe-buildings.ts");
+const probeEnvironment = Object.fromEntries(["PATH", "HOME", "TMPDIR", "LANG"].flatMap((name) => process.env[name] === undefined ? [] : [[name, process.env[name]!]]));
 
 interface Target {
   revision: string;
@@ -96,7 +97,9 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
         git([...noHooks, "checkout", "--detach", "--force", "--quiet", target.revision], checkout);
         git(["clean", "-fdq"], checkout);
         const lines = summarizeTokei(execFileSync("tokei", ["--output", "json", "--files", "--exclude", "/vendor", "--exclude", "/src/vendor", "."], { cwd: checkout, encoding: "utf8", maxBuffer: 1 << 28 }));
-        const output: unknown = JSON.parse(execFileSync(process.execPath, [probeScript, checkout], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }));
+        // The probe runs that commit's own models, so it gets no more of this shell's environment
+        // (deploy or registry tokens among it) than a process needs.
+        const output: unknown = JSON.parse(execFileSync(process.execPath, [probeScript, checkout], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26, env: probeEnvironment }));
         if (typeof output !== "object" || output === null || !("buildings" in output)) throw new Error(`The building probe printed no result for ${target.revision}.`);
         const probe = output as ProbeResult;
         const queueFile = path.join(checkout, "docs/building-fidelity.md");

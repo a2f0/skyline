@@ -111,7 +111,9 @@ describe("measuring a checkout", () => {
     for (const [id, { buildings }] of Object.entries(queue)) {
       const found = buildingIds(buildings, names!);
       // FID-CAP-001 is about render evidence, not a building.
-      const expected = id === "FID-CAP-001" ? 0 : buildings.includes("`") ? [...buildings.matchAll(/`/g)].length / 2 : columnParts(buildings).length;
+      // A backticked token counts only when it is a registry ID; a row may backtick a file too.
+      const coded = [...buildings.matchAll(/`([^`]+)`/g)].map((match) => match[1]!);
+      const expected = id === "FID-CAP-001" ? 0 : coded.length ? new Set(coded.filter((token) => Object.hasOwn(names!, token))).size : columnParts(buildings).length;
       expect({ id, buildings, found: found.length }).toEqual({ id, buildings, found: expected });
     }
   });
@@ -183,8 +185,7 @@ describe("a collector run", () => {
     expect(planRun(targets(1, 2), null, false).pending).toEqual(targets(1, 2));
     const unreadable = planRun(targets(1, 2), recorded.replace(`"schemaVersion": ${schemaVersion}`, `"schemaVersion": ${schemaVersion + 1}`), false);
     expect(unreadable.pending).toEqual(targets(1, 2));
-    expect(unreadable.warning).toContain("measuring every commit");
-    expect(unreadable.warning).not.toContain("bun run metrics --full");
+    expect(unreadable.warning).toBe(`docs/metrics/history.json: has schema ${schemaVersion + 1}, not ${schemaVersion}; measuring every commit.`);
   });
 
   test("keeps recorded commits, adds measured ones in order, and carries names and queue rows forward", () => {

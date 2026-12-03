@@ -138,7 +138,10 @@ Update `docs/building-fidelity.md` in the same change: stable ID, existing
 building ID, specific gap (geometry, material or colour), priority/rationale, status, last assessed date,
 evidence link, and next action. Use `open`, `researching`, `ready`, `implemented`,
 `blocked` (with missing evidence), or `withdrawn` (removed by the owner's
-decision; keep the row and evidence, and reinstate only on request). Close
+decision; keep the row and evidence, and reinstate only on request). A new
+status also goes in `statuses` in `scripts/metrics/lib/queue.ts`, which the
+metrics page reads, or the metrics suite fails. Name buildings by backticked
+registry ID or by name; the metrics page resolves both. Close
 only the corrected gap, retaining remaining uncertainties as separate
 opportunities. Every pass should leave
 next useful research discoverable. This is a maintained queue on invocation,
