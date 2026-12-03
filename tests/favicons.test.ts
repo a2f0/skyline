@@ -2,7 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { faviconFiles, publishedFiles, renderFavicons, root, src } from "../scripts/build/build-site.js";
+import { deployedFiles, faviconFiles, publishedFiles, renderFavicons, root, src } from "../scripts/build/build-site.js";
+import { metricsPage, readHistory, renderMetricsPage } from "../scripts/metrics/page.js";
 
 // agent-tool renders the site's favicons from assets/brand/logo.svg (the `favicons` target in
 // agent-tool.json) into the deployed site's root, and every page links them there. The links are
@@ -29,9 +30,14 @@ describe("favicons", () => {
   afterAll(async () => { if (rendered) await rm(rendered, { recursive: true, force: true }); });
 
   test("every page links the deployed favicons from the site root", async () => {
-    const pages = (await publishedFiles()).filter((file) => file.endsWith(".html"));
+    // The metrics page is rendered at build time, so it is read as the build renders it.
+    const pages = (await publishedFiles({ deployed: true })).filter((file) => file.endsWith(".html"));
     expect(pages).toContain("index.html");
-    for (const page of pages) expect({ page, links: iconLinks(await readFile(path.join(src, page), "utf8")) }).toEqual({ page, links });
+    expect(pages).toContain(metricsPage);
+    for (const page of pages) {
+      const html = page === metricsPage ? renderMetricsPage(await readHistory()) : await readFile(path.join(src, page), "utf8");
+      expect({ page, links: iconLinks(html) }).toEqual({ page, links });
+    }
     expect(links.map(({ href }) => href.slice(1)).sort()).toEqual(await faviconFiles());
   });
 
@@ -39,7 +45,9 @@ describe("favicons", () => {
     const favicons = await faviconFiles();
     const viewer = await publishedFiles(), deployed = await publishedFiles({ deployed: true });
     expect(viewer.filter((file) => favicons.includes(file))).toEqual([]);
-    expect(deployed).toEqual([...viewer, ...favicons].sort());
+    expect(await deployedFiles()).toEqual([...favicons, metricsPage].sort());
+    expect(viewer).not.toContain(metricsPage);
+    expect(deployed).toEqual([...viewer, ...await deployedFiles()].sort());
   });
 
   test("render from the brand logo as declared", async () => {

@@ -31,7 +31,9 @@ list, and the script fails rather than publishing if a listed file has been rena
 
 The build also renders the site's favicons into the root of `dist/` from `assets/brand/logo.svg`,
 through agent-tool's `favicons` target in `agent-tool.json`; they are generated on every build and
-never committed. Verification treats them as published files like any other.
+never committed. It also renders the [metrics page](metrics.md) into `dist/metrics/index.html` from
+the committed `docs/metrics/history.json`. Verification treats both as published files like any
+other.
 
 ## Search engines
 

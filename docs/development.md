@@ -18,11 +18,12 @@ behind it.
 | `scripts/testing/` | Parallel suite runner and session timing reports |
 | `scripts/deploy/` | Cloudflare publication, live verification, and Terraform command/credential loading |
 | `scripts/fidelity/` | Building measurement, camera fitting, rendering, and colour research; domain helpers, the drawing's landmark data and the shared fidelity maths in `lib/` |
+| `scripts/metrics/` | The metrics history collector, its per-commit building probe, and the `/metrics/` page renderer, with their parsers and charts in `lib/` ([Metrics](metrics.md)) |
 | `scripts/git/` | Repository hook bodies and landed squash-message adapter |
 | `scripts/lib/` | Command parsing, the temporary static server, and the Chrome launcher shared across script groups |
 | `tests/` | Unit and browser suites and their shared page helpers |
 | `assets/brand/` | `logo.svg`, the mark agent-tool renders the site's favicons from |
-| `docs/` | Topic documentation, building reference audits, and fidelity evidence |
+| `docs/` | Topic documentation, building reference audits, fidelity evidence, and the metrics history (`docs/metrics/history.json`) |
 | `terraform/` | The custom-domain binding |
 
 Package scripts remain the supported entrypoints when their names already exist.
@@ -162,6 +163,8 @@ Together they cover:
   sourced buildings measure every material they use and show those colours, that their audits
   record each measured colour, and that it restores the greys exactly
   (`tests/colour-materials.test.ts`);
+- the metrics history's collector, building probe and parsers, the committed history, and the
+  `/metrics/` page rendered from it (`tests/metrics.test.ts`);
 - that the colour trial's panorama fit holds and gives each wall sample to its building and face
   (`tests/panorama-owners.test.ts`), and that its shaded fronts' estimates and its close-ups'
   calibrated colours follow from their recorded medians (`tests/colour-shade.test.ts`).

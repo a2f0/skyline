@@ -29,6 +29,7 @@ Serve `dist/` over HTTP rather than opening files directly: WebGL and the 3D pag
 | `skyline-study.html` | The 3D scene over the drawing, in the geographic layout or the original drawing's fit | [3D studies](docs/studies.md#skyline-study) |
 | `building-study.html` | The Crain Communications Building beside its illustration | [3D studies](docs/studies.md#single-building-study) |
 | `skyline-webgl.html` | The drawing's layers rendered as GPU textures | [WebGL prototype](docs/viewer.md#webgl-prototype) |
+| `metrics/` | The buildings' geometry, fidelity work, code and pull requests at every commit on `main`; deployed site only | [Metrics](docs/metrics.md) |
 
 ## Package
 
