@@ -114,5 +114,7 @@ source as inspected. Keep unsolved details open even after another gap is fixed.
 Statuses: `open` needs research; `researching` is active; `ready` has sufficient
 evidence for a bounded change; `implemented` has the correction and validation in both modes;
 `blocked` names the specific missing evidence; `withdrawn` was removed by the
-owner's decision, with its evidence retained. Revisit on skill invocation or
+owner's decision, with its evidence retained. A new status also goes in `statuses` in
+`scripts/metrics/lib/queue.ts`, which the metrics page reads; the metrics suite fails until it
+does. Revisit on skill invocation or
 when new evidence arrives. No background schedule is installed.

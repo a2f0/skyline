@@ -76,7 +76,9 @@ export function staleWorktrees(porcelain: string, temporary: string, running: (d
 
 /**
  * Whether the run that made `directory` is still running: its owner file names a live process. A
- * run writes the file before it adds its checkout, so a checkout without one is not running.
+ * run writes the file before it adds its checkout, so a checkout without one is not running. A
+ * crashed run's PID that another process has since taken reads as live; that only keeps its
+ * checkout until a later run finds the PID free.
  */
 export function runIsLive(directory: string, read: (file: string) => string | null, alive: (pid: number) => boolean): boolean {
   const pid = Number(read(path.join(directory, ownerFile))?.trim());

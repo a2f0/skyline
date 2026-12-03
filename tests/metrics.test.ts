@@ -264,6 +264,10 @@ describe("the metrics page", () => {
     ]));
     expect(page).toContain("Alpha Tower");
     expect(page).toContain("+100");
+    // Each recent row compares its commit with the one before: triangles, then source and test lines.
+    expect(page).toContain("feat: change 4</td><td>−40</td><td>+100</td><td>0</td>");
+    expect(page).toContain("feat: change 3</td><td>+100</td><td>+100</td><td>0</td>");
+    expect(page).toContain("feat: change 2</td><td></td><td>+100</td><td>0</td>");
     // Removing a building changes the geometry too, and names it.
     expect(page).toMatch(/−40<\/td><td class="text">Beta<\/td>/);
     expect(page).toContain("FID-A-001 open → implemented");
@@ -303,6 +307,11 @@ describe("the metrics page", () => {
     expect(page).not.toContain("null buildings");
     // Nor does the scene's return after the gap count as a geometry change.
     expect(page).toContain("No commit has changed the scene's triangles yet.");
+    // The headline figures come from the latest commit that mapped buildings, as the table's do.
+    const unmapped = renderMetricsPage(synthetic([commit(1, { buildings: { a: measure }, colours: { a: 3 } }), commit(2)]));
+    expect(unmapped).toContain('<span class="kpi-label">Mapped buildings</span><span class="kpi-value">1</span>');
+    expect(unmapped).toContain('<span class="kpi-label">Scene triangles</span><span class="kpi-value">100</span>');
+    expect(unmapped).toContain('<span class="kpi-label">Measured colours</span><span class="kpi-value">3</span>');
   });
 
   test("labels axes with round numbers", () => {

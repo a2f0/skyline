@@ -226,8 +226,9 @@ function pullRequestsSection(history: History, { commits, scene, latest }: Deriv
     return value === null || before === null || before === undefined ? [] : [{ index, delta: value - before }];
   })
     .filter(({ delta }) => delta !== 0).sort((left, right) => Math.abs(right.delta) - Math.abs(left.delta) || left.index - right.index).slice(0, 12);
-  const delta = (index: number, read: (commit: CommitRecord) => number | null) => {
-    const after = read(commits[index]!), before = index ? read(commits[index - 1]!) : null;
+  // The change from the commit before `index` to it, reading each by its position.
+  const delta = (index: number, read: (at: number) => number | null) => {
+    const after = read(index), before = index ? read(index - 1) : null;
     return after === null || before === null ? "" : formatSigned(after - before);
   };
   const recent = commits.map((commit, index) => ({ commit, index })).slice(-15).reverse();
@@ -240,7 +241,7 @@ ${geometry.length ? `<div class="table"><table><thead><tr><th scope="col">Commit
 <tbody>${geometry.map(({ index, delta: change }) => `<tr><td>${link(commits[index]!)}</td><td>${formatDay(day(commits[index]!))}</td><td class="text">${escapeHtml(heading(commits[index]!))}</td><td>${formatSigned(change)}</td><td class="text">${escapeHtml(named(changed(index)))}</td></tr>`).join("\n")}</tbody></table></div>` : `<p>No commit has changed the scene's triangles yet.</p>`}
 <h3>Recent pull requests</h3>
 <div class="table"><table><thead><tr><th scope="col">Commit</th><th scope="col">Date</th><th scope="col" class="text">Subject</th><th scope="col">Triangles</th><th scope="col">Source lines</th><th scope="col">Test lines</th><th scope="col">Queue changes</th></tr></thead>
-<tbody>${recent.map(({ commit, index }) => `<tr><td>${link(commit)}</td><td>${formatDay(day(commit))}</td><td class="text">${escapeHtml(heading(commit))}</td><td>${delta(index, () => scene[index] ?? null)}</td><td>${delta(index, ({ lines }) => lines.source[1])}</td><td>${delta(index, ({ lines }) => lines.test[1])}</td><td>${queueChanges(commits[index - 1]?.queue ?? null, commit.queue).length || ""}</td></tr>`).join("\n")}</tbody></table></div></section>`;
+<tbody>${recent.map(({ commit, index }) => `<tr><td>${link(commit)}</td><td>${formatDay(day(commit))}</td><td class="text">${escapeHtml(heading(commit))}</td><td>${delta(index, (at) => scene[at] ?? null)}</td><td>${delta(index, (at) => commits[at]!.lines.source[1])}</td><td>${delta(index, (at) => commits[at]!.lines.test[1])}</td><td>${queueChanges(commits[index - 1]?.queue ?? null, commit.queue).length || ""}</td></tr>`).join("\n")}</tbody></table></div></section>`;
 }
 
 const styles = `:root{color-scheme:light dark;--bg:#f4f4f4;--surface:#ffffff;--ink:#141414;--ink-2:#4b4b4b;--ink-3:#6e6e6e;--line:#d9d9d9;--hover:#e6e6e6;--tone-0:#141414;--tone-1:#555555;--tone-2:#8a8a8a;--tone-3:#b0b0b0;--bar-0:#2a2a2a;--bar-1:#6a6a6a;--bar-2:#a3a3a3;--bar-3:#cdcdcd}
@@ -297,12 +298,15 @@ export function renderMetricsPage(history: History): string {
   const derived = derive(history), { latest, scene, buildingCount } = derived;
   const counts = queueCounts(latest.queue);
   const merged = history.commits.filter(({ pr }) => pr !== null).length;
-  const colours = latest.colours ? sum(Object.values(latest.colours)) : 0;
+  // Like the Buildings section, the figures come from the latest commit that measured them.
+  const mappedBuildings = buildingCount.findLast((count) => count !== null) ?? 0, triangles = scene.findLast((count) => count !== null) ?? 0;
+  const measured = history.commits.findLast(({ colours }) => colours !== null)?.colours ?? null;
+  const colours = measured ? sum(Object.values(measured)) : 0;
   const kpis = [
-    kpi("Mapped buildings", formatNumber(buildingCount.at(-1) ?? 0)),
-    kpi("Scene triangles", compact(scene.at(-1) ?? 0), formatNumber(scene.at(-1) ?? 0)),
+    kpi("Mapped buildings", formatNumber(mappedBuildings)),
+    kpi("Scene triangles", compact(triangles), formatNumber(triangles)),
     kpi("Fidelity items", counts ? `${counts.implemented} done` : "none", counts ? `${counts.outstanding} outstanding` : ""),
-    kpi("Measured colours", formatNumber(colours), `in ${latest.colours ? Object.values(latest.colours).filter((count) => count > 0).length : 0} buildings`),
+    kpi("Measured colours", formatNumber(colours), `in ${measured ? Object.values(measured).filter((count) => count > 0).length : 0} buildings`),
     kpi("Source lines", compact(latest.lines.source[1]), `${compact(latest.lines.test[1])} test lines`),
     kpi("Pull requests", formatNumber(merged), `latest ${link(latest)}`),
   ];
