@@ -7,7 +7,7 @@ import * as THREE from "../src/vendor/three-r186.js";
 import { measuredColours } from "../src/models/colour-palette.js";
 import { geographicBuildings } from "../src/models/skyline-geography-data.js";
 import { createGeographicBuilding } from "../src/models/skyline-geography.js";
-import { compact, escapeHtml, niceTicks, sparkline } from "../scripts/metrics/lib/charts.js";
+import { compact, escapeHtml, lineChart, niceTicks, sparkline } from "../scripts/metrics/lib/charts.js";
 import { historyFile, parseHistory, parseSubject, schemaVersion, serializeHistory, type CommitRecord, type History } from "../scripts/metrics/lib/history.js";
 import { classify, summarizeTokei } from "../scripts/metrics/lib/lines.js";
 import { buildingId, buildingIds, columnParts, countAudits, parseQueue } from "../scripts/metrics/lib/queue.js";
@@ -201,6 +201,8 @@ describe("the metrics page", () => {
     expect(page).toContain("FID-A-001 open → implemented");
     expect(queueChanges(null, { "FID-A-001": "open" })).toEqual(["queue opened with 1 items"]);
     expect(queueChanges({ "FID-A-001": "open", "FID-B-001": "open" }, { "FID-A-001": "open", "FID-C-001": "ready" })).toEqual(["FID-C-001 added as ready", "FID-B-001 removed"]);
+    // Only an item's own entry counts, never a key every object inherits.
+    expect(queueChanges({ "FID-A-001": "open" }, { "FID-A-001": "open", constructor: "open" } as Record<string, "open">)).toEqual(["constructor added as open"]);
   });
 
   test("writes the page into a site directory as metrics/index.html", async () => {
@@ -216,6 +218,21 @@ describe("the metrics page", () => {
   test("draws a one-commit trend as a point", () => {
     expect(sparkline([5], "one")).toContain("<circle");
     expect(sparkline([5, 6], "two")).toContain("<polyline");
+  });
+
+  test("draws chart gaps as breaks and isolated values as dots", () => {
+    const columns = [0, 1, 2, 3, 4].map((index) => ({ label: "", tip: `column ${index}` }));
+    const chart = lineChart({ label: "gaps", series: [{ name: "a", values: [1, 2, null, 3, null] }, { name: "b", values: [null, null, null, null, null] }], columns });
+    expect(chart.match(/<path class="line/g)).toHaveLength(1);
+    expect(chart.match(/<circle class="dot/g)).toHaveLength(1);
+    expect(chart).not.toContain('d=""');
+  });
+
+  test("leaves a gap, not a zero, where a later commit mapped no buildings", () => {
+    const measure: [number, number, number, number, number, number] = [100, 300, 2, 1, 8, 40];
+    const page = renderMetricsPage(synthetic([commit(1, { buildings: { a: measure } }), commit(2), commit(3, { buildings: { a: measure } })]));
+    expect(page).toContain("No buildings mapped");
+    expect(page).not.toContain("null buildings");
   });
 
   test("labels axes with round numbers", () => {

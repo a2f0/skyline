@@ -79,8 +79,11 @@ function queueCounts(queue: Record<string, Status> | null) {
 export function queueChanges(before: Record<string, Status> | null, after: Record<string, Status> | null): string[] {
   if (!after) return [];
   if (!before) return [`queue opened with ${Object.keys(after).length} items`];
-  const changes = Object.entries(after).flatMap(([id, status]) => before[id] === status ? [] : [before[id] ? `${id} ${before[id]} → ${status}` : `${id} added as ${status}`]);
-  return [...changes, ...Object.keys(before).filter((id) => !(id in after)).map((id) => `${id} removed`)];
+  const changes = Object.entries(after).flatMap(([id, status]) => {
+    const was = Object.hasOwn(before, id) ? before[id] : undefined;
+    return was === status ? [] : [was ? `${id} ${was} → ${status}` : `${id} added as ${status}`];
+  });
+  return [...changes, ...Object.keys(before).filter((id) => !Object.hasOwn(after, id)).map((id) => `${id} removed`)];
 }
 
 function kpi(label: string, value: string, note = ""): string {
@@ -91,8 +94,12 @@ function buildingsSection(history: History, { commits, scene, buildingCount }: D
   const start = scene.findIndex((value) => value !== null);
   if (start < 0) return `<section id="buildings"><h2>Buildings</h2><p>No commit has mapped buildings yet.</p></section>`;
   const span = commits.slice(start);
-  const meshes = span.map(({ buildings }) => sum(Object.values(buildings ?? {}).map(([, , count]) => count)));
-  const triangleColumns = columns(span, (_, index) => [`${formatNumber(scene[start + index]!)} triangles in ${buildingCount[start + index]} buildings`, `${formatNumber(meshes[index]!)} meshes`]);
+  // A commit after the registry's arrival that mapped no buildings leaves a gap, not a zero.
+  const meshes = span.map(({ buildings }) => buildings ? sum(Object.values(buildings).map(([, , count]) => count)) : null);
+  const triangleColumns = columns(span, (_, index) => {
+    const triangles = scene[start + index], meshCount = meshes[index];
+    return triangles === null || triangles === undefined || meshCount === null || meshCount === undefined ? ["No buildings mapped"] : [`${formatNumber(triangles)} triangles in ${buildingCount[start + index]} buildings`, `${formatNumber(meshCount)} meshes`];
+  });
   const charts = [
     `<div><h3>Scene triangles</h3>${lineChart({ label: "Triangles across every mapped building, per commit", series: [{ name: "Triangles", values: scene.slice(start) }], columns: triangleColumns })}</div>`,
     `<div><h3>Mapped buildings and meshes</h3>${lineChart({ label: "Mapped buildings and their meshes, per commit", series: [{ name: "Meshes", values: meshes }, { name: "Buildings", values: buildingCount.slice(start) }], columns: triangleColumns })}</div>`,
@@ -258,6 +265,7 @@ section>p{color:var(--ink-2);max-width:86ch}
 .tick{fill:var(--ink-3);font-size:10px;font-family:ui-monospace,monospace}
 .line{fill:none;stroke-width:1.8;stroke-linejoin:round}
 .tone-0{stroke:var(--tone-0)}.tone-1{stroke:var(--tone-1)}.tone-2{stroke:var(--tone-2)}.tone-3{stroke:var(--tone-3)}
+.dot{stroke:none}.dot.tone-0{fill:var(--tone-0)}.dot.tone-1{fill:var(--tone-1)}.dot.tone-2{fill:var(--tone-2)}.dot.tone-3{fill:var(--tone-3)}
 .bar-0{fill:var(--bar-0)}.bar-1{fill:var(--bar-1)}.bar-2{fill:var(--bar-2)}.bar-3{fill:var(--bar-3)}
 .hit{fill:transparent}.hit:hover{fill:var(--hover);fill-opacity:.5}
 .legend{display:flex;flex-wrap:wrap;gap:14px;list-style:none;margin:4px 0 0;padding:0;font-size:12px;color:var(--ink-2)}

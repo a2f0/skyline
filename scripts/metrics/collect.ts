@@ -30,6 +30,8 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
   if (positionals.length) throw new Error(`Unexpected argument ${positionals[0]}.\n${usage}`);
   const options = { ...checkoutGitOptions(root), maxBuffer: 1 << 28 };
   const git = (args: string[], cwd = root) => execFileSync("git", args, { ...options, cwd });
+  // Checking out old commits in the temporary worktree must not run the repository's hooks.
+  const noHooks = ["-c", "core.hooksPath=/dev/null"];
   const ref = (values["ref"] as string | undefined) ?? "origin/main";
   let tip: string;
   try {
@@ -70,9 +72,9 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
     const parent = mkdtempSync(path.join(os.tmpdir(), "skyline-metrics-"));
     const checkout = path.join(parent, "checkout");
     try {
-      git(["worktree", "add", "--detach", "--quiet", checkout, pending[0]!.revision]);
+      git([...noHooks, "worktree", "add", "--detach", "--quiet", checkout, pending[0]!.revision]);
       for (const [index, target] of pending.entries()) {
-        git(["checkout", "--detach", "--force", "--quiet", target.revision], checkout);
+        git([...noHooks, "checkout", "--detach", "--force", "--quiet", target.revision], checkout);
         git(["clean", "-fdq"], checkout);
         const lines = summarizeTokei(execFileSync("tokei", ["--output", "json", "--files", "--exclude", "/vendor", "--exclude", "/src/vendor", "."], { cwd: checkout, encoding: "utf8", maxBuffer: 1 << 28 }));
         const probe = JSON.parse(execFileSync(process.execPath, [probeScript, checkout], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 })) as ProbeResult;

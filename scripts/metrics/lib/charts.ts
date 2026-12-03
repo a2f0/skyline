@@ -83,13 +83,19 @@ export function lineChart({ label, series, columns, width = 640, height = 220 }:
   const x = (index: number) => padLeft + (columns.length > 1 ? (index / (columns.length - 1)) * innerW : innerW / 2);
   const y = (value: number) => padTop + innerH - (value / top) * innerH;
   const paths = series.map(({ values }, index) => {
-    let d = "", drawing = false;
+    // Runs of values between gaps; a run of one point is drawn as a dot, which a path would hide.
+    const runs: [number, number][][] = [];
+    let run: [number, number][] = [];
     values.forEach((value, column) => {
-      if (value === null) return void (drawing = false);
-      d += `${drawing ? "L" : "M"}${x(column).toFixed(1)} ${y(value).toFixed(1)}`;
-      drawing = true;
+      if (value !== null) return void run.push([x(column), y(value)]);
+      if (run.length) runs.push(run);
+      run = [];
     });
-    return `<path class="line tone-${index % tones.length}" d="${d}" stroke-dasharray="${tones[index % tones.length]!.dash}"/>`;
+    if (run.length) runs.push(run);
+    const tone = `tone-${index % tones.length}`;
+    const d = runs.filter((points) => points.length > 1).map((points) => points.map(([px, py], point) => `${point ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`).join("")).join("");
+    const dots = runs.filter((points) => points.length === 1).map(([point]) => `<circle class="dot ${tone}" cx="${point![0].toFixed(1)}" cy="${point![1].toFixed(1)}" r="2.2"/>`);
+    return (d ? `<path class="line ${tone}" d="${d}" stroke-dasharray="${tones[index % tones.length]!.dash}"/>` : "") + dots.join("");
   });
   return `<figure class="chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label)}">${axes(ticks, y, columns, x, width, height)}${paths.join("")}${columnHits(columns, x, width, height)}</svg>${series.length > 1 ? legend(series, lineSwatch) : ""}</figure>`;
 }
