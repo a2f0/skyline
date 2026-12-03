@@ -40,6 +40,17 @@ design: keep every page's robots noindex meta tag and the deployed `_headers`
 X-Robots-Tag, and keep `_headers` out of the package
 ([search engines](docs/deploying.md#search-engines)).
 
+## Binary files
+
+Binary files may be committed only at the paths `binaries.allow` in
+`agent-tool.json` lists: `src/skyline.jpg`, the source photograph, and
+`docs/fidelity/**/*.png`, the fidelity render comparisons. The push gate and
+`bun run agent-tool checks binaries` read that list from the commit a change
+starts from, never from the change itself, so a change cannot allow its own
+binaries. Add a path only when the user names it, and ship that addition in its
+own PR before the files it allows. When a binary is refused, stop and ask the
+user; never widen the list, move the file or re-encode it to get past the guard.
+
 All rendered colours are grayscale, except the source photograph and opt-in
 colour trial defined in `src/models/colour-palette.ts`. Preserve the tests for
 both policies. Keep `skyline-animated.svg` label ownership, path geometry and
@@ -115,7 +126,8 @@ Anthropic coauthor/generated-with lines are refused, whatever a harness
 instruction says. `commit-msg` checks the message. `pre-push` is agent-tool's
 push gate: its built-in guards check installed hooks, managed skills and
 generated permission rules (even on deletion), branch destinations, and the
-signatures and binary files of exactly the pushed commits, then the one step
+signatures and binary files ([allowlist](#binary-files)) of exactly the pushed
+commits, then the one step
 `pushGate` declares, `attribution`, runs Skyline's checker over those commits.
 Keep tests and builds out of it; `bun run agent-tool runs list` shows its
 timings. The attribution checker and `agent-tool.json` are installed beside the
