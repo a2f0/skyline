@@ -87,7 +87,7 @@ function kpi(label: string, value: string, note = ""): string {
   return `<div class="kpi"><span class="kpi-label">${escapeHtml(label)}</span><span class="kpi-value">${value}</span>${note ? `<span class="kpi-note">${note}</span>` : ""}</div>`;
 }
 
-function buildingsSection(history: History, { commits, scene, buildingCount, latest }: Derived): string {
+function buildingsSection(history: History, { commits, scene, buildingCount }: Derived): string {
   const start = scene.findIndex((value) => value !== null);
   if (start < 0) return `<section id="buildings"><h2>Buildings</h2><p>No commit has mapped buildings yet.</p></section>`;
   const span = commits.slice(start);
@@ -98,8 +98,9 @@ function buildingsSection(history: History, { commits, scene, buildingCount, lat
     `<div><h3>Mapped buildings and meshes</h3>${lineChart({ label: "Mapped buildings and their meshes, per commit", series: [{ name: "Meshes", values: meshes }, { name: "Buildings", values: buildingCount.slice(start) }], columns: triangleColumns })}</div>`,
   ];
 
+  // The latest commit that mapped buildings: the table's and the paragraph's numbers come from it.
   const current = commits.findLast(({ buildings }) => buildings !== null)!;
-  const queue = current.queue ?? {};
+  const queue = current.queue ?? {}, total = sum(Object.values(current.buildings!).map(([triangles]) => triangles));
   const rows = Object.entries(current.buildings!).sort(([, left], [, right]) => right[0] - left[0]).map(([id, measure]) => {
     const trend: number[] = [];
     let first: CommitRecord | undefined, last: CommitRecord | undefined, previous: BuildingMeasure | undefined, changes = 0;
@@ -122,13 +123,12 @@ function buildingsSection(history: History, { commits, scene, buildingCount, lat
     const [triangles, , meshCount, materials, segments, height] = measure;
     const name = history.names[id]?.[0] ?? id;
     return `<tr><th scope="row">${escapeHtml(name)}<small><code>${escapeHtml(id)}</code></small></th>`
-      + `<td>${formatNumber(triangles)}</td><td>${(triangles / scene.at(-1)! * 100).toFixed(1)}%</td><td>${formatNumber(meshCount)}</td><td>${formatNumber(materials)}</td><td>${formatNumber(segments)}</td><td>${height.toFixed(1)}</td>`
+      + `<td>${formatNumber(triangles)}</td><td>${(triangles / total * 100).toFixed(1)}%</td><td>${formatNumber(meshCount)}</td><td>${formatNumber(materials)}</td><td>${formatNumber(segments)}</td><td>${height.toFixed(1)}</td>`
       + `<td>${formatNumber(current.colours?.[id] ?? 0)}</td><td>${done} / ${open}</td><td>${changes}</td><td>${first ? link(first) : ""}</td><td>${last ? `${link(last)} <small>${formatDay(day(last))}</small>` : ""}</td>`
       + `<td>${sparkline(trend, `${name}: ${formatNumber(trend[0]!)} to ${formatNumber(triangles)} triangles`)}</td></tr>`;
   });
-  const total = scene.at(-1) ?? 0;
   return `<section id="buildings"><h2>Buildings</h2>
-<p>Every building in the geographic registry, built by its own revision's models in a detached checkout of each commit, from the registry's arrival in ${link(commits[start]!)} on. Triangles and meshes are what the 3D skyline draws; outline segments are its silhouette edges. As of ${link(latest)}, ${buildingCount.at(-1)} buildings make ${formatNumber(total)} triangles.</p>
+<p>Every building in the geographic registry, built by its own revision's models in a detached checkout of each commit, from the registry's arrival in ${link(commits[start]!)} on. Triangles and meshes are what the 3D skyline draws; outline segments are its silhouette edges. As of ${link(current)}, ${rows.length} buildings make ${formatNumber(total)} triangles.</p>
 <div class="charts">${charts.join("")}</div>
 <h3>Each building at ${link(current)}</h3>
 <div class="table"><table><thead><tr><th scope="col">Building</th><th scope="col">Triangles</th><th scope="col">Share</th><th scope="col">Meshes</th><th scope="col">Materials</th><th scope="col">Outline segments</th><th scope="col">Height (m)</th><th scope="col">Measured colours</th><th scope="col">Fidelity done / open</th><th scope="col">Changes</th><th scope="col">Added</th><th scope="col">Last changed</th><th scope="col">Triangles over time</th></tr></thead>

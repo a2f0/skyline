@@ -45,7 +45,12 @@ command(usage, { ref: { type: "string" }, full: { type: "boolean" } }, async ({ 
   }
   const known = new Map(previous?.commits.map((commit) => [commit.revision, commit]));
   const pending = targets.filter(({ revision }) => !known.has(revision));
-  const tokeiVersion = execFileSync("tokei", ["--version"], { encoding: "utf8" }).trim();
+  let tokeiVersion: string;
+  try {
+    tokeiVersion = execFileSync("tokei", ["--version"], { encoding: "utf8" }).trim();
+  } catch (cause) {
+    throw new Error("bun run metrics counts lines with tokei, which is not on PATH: install it (brew install tokei) and run again.", { cause });
+  }
   if (previous && pending.length && previous.tokeiVersion !== tokeiVersion) {
     console.warn(`The history was counted with ${previous.tokeiVersion}, and this is ${tokeiVersion}: run --full if their counts differ.`);
   }
