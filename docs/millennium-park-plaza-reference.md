@@ -64,8 +64,12 @@ A concrete slab to the published top:
   eighth floor, the first of apartments, with the top floor's window standing apart over
   each.
 - Below them, the south offices' windows sit between continuous outer concrete piers (updated 2026-10-17); the north office end retains the older full-width approximation.
-- The long faces carry a punched window in every 3 m bay between 0.8 m piers.
-- The chamfers are solid.
+- The long faces carry projecting pale concrete vertical piers, grouped dark bronze
+  curtain-wall apartment bays, a continuous dark bronze office base crossed by major
+  piers, a pale floor-8 transition band, a pale floor-40 horizontal band, and a
+  projecting concrete roof parapet fascia (updated 2026-12-03).
+- The south-east and south-west chamfers carry single dark glazed window columns with
+  dark bronze spandrels beneath the floor-40 concrete band (updated 2026-12-03).
 - The south end has closed concrete panels and shallow horizontal joints on the existing estimated floor cadence; the north end remains unsplit.
 
 The drawing renders the tower in mid greys, which the palette follows rather than the brown
@@ -75,7 +79,7 @@ Omitted:
 
 - the storefronts and entrances;
 - the roof's equipment;
-- any detail of the long faces beyond their window grid, which the drawing does not show.
+- north-end panel joints and unverified lower east office details (floors 1–7).
 
 ## Verification
 
@@ -88,9 +92,11 @@ Omitted:
   - on the south end:
     - a strip's window, the strip between windows, and the wall between strips;
     - the top window, standing apart over its strip;
-    - an office floor's window;
-  - on the east face, a window and a pier;
-  - the south-east chamfer's wall;
+    - an office floor's window and continuous outer office piers with recessed concrete panel joints;
+  - on the west face: 7 projecting apartment piers, 3 full-height office piers positioned at 2/11, 5/11 and 8/11 from the north end, bay projection above the floor-8 concrete transition band, opaque bronze spandrels and the floor-40 concrete band;
+  - on the east face: 6 projecting apartment piers (with wider pier 4), 4 office boundary piers, outward step of projecting vs recessed bays, opaque bronze spandrels and the floor-40 concrete band;
+  - on both south chamfers: dark glazed window columns, opaque bronze spandrels and floor-40 concrete bands;
+  - per-vertex `skylineGlass` reflection isolation across concrete piers, opaque spandrels, dark mullions and vision glass, with exact colour-off restoration;
   - the exact mapped outline at grade.
 
   Every mesh is closed.
@@ -253,3 +259,168 @@ and independent review will be recorded in the pull request.
 | Side | [before](fidelity/millennium-panels-side-grey-before.png) / [after](fidelity/millennium-panels-side-grey-before.png) | [before](fidelity/millennium-panels-side-day-before.png) / [after](fidelity/millennium-panels-side-day-before.png) |
 | Skyline | [before](fidelity/millennium-panels-skyline-grey-before.png) / [after](fidelity/millennium-panels-skyline-grey-after.png) | [before](fidelity/millennium-panels-skyline-day-before.png) / [after](fidelity/millennium-panels-skyline-day-after.png) |
 | Quarter | [before](fidelity/millennium-panels-quarter-grey-before.png) / [after](fidelity/millennium-panels-quarter-grey-after.png) | [before](fidelity/millennium-panels-quarter-day-before.png) / [after](fidelity/millennium-panels-quarter-day-after.png) |
+
+## 2026-12-03 — long-face piers, grouped glazing and office transition (FID-MPP-001)
+
+This pass reassessed Millennium Park Plaza's 90 m west and east faces and chamfered
+south corners. The former model painted both long faces as a uniform 3 m light-concrete
+punched-window checkerboard from floor 2 to floor 40 and left both south chamfers solid
+concrete. Dated 1980–2013 photographs establish that both long faces are predominantly
+dark bronze-brown curtain-wall bays recessed between tall projecting pale concrete
+piers, over a continuous dark 6-storey office base crossed only by major piers, under a
+pale concrete band beneath the 40th floor and a projecting roof parapet fascia, and that
+both south chamfers carry single dark glazed columns. The original drawing, mapped
+outline, north end, south-end panels and 121.9 m top remain unchanged.
+
+### Dated evidence
+
+Inspected 2026-12-03. Third-party reference photographs remain outside the repository.
+
+- Charles William Brubaker, [*Doral Plaza, North Michigan Avenue*](https://collections.carli.illinois.edu/digital/collection/uic_bru/id/376/),
+  UIC collection, dated **1980**, `bru003_09_fF`, [1969 × 3000 full image](https://collections.carli.illinois.edu/digital/iiif/uic_bru/376/full/full/0/default.jpg)
+  (SHA-256 `d1f846b1d163be36633005993b91fdcfbf78634ffedfad6c7b0ebb2887ed7cc7`).
+  Unobstructed full-length view of the west (Michigan Avenue) face and south-west
+  chamfer (west face x ≈ 380–950, y ≈ 450–2900). Counting piers across pixel-grid
+  crops from south to north shows **7 projecting pale concrete piers** dividing
+  **8 projecting dark apartment bays** above the office zone: **3 full-height major
+  piers** (piers 2, 4 and 6 from the south) continue down through the 6-storey dark
+  bronze office curtain wall into 4 office super-bays, while **4 upper-only piers**
+  (piers 1, 3, 5 and 7) stop at the pale horizontal floor-8 transition band. Counting
+  ground-floor colonnade bays gives 3 column bays under each of the three southern
+  super-bays and 2 under the northernmost super-bay (11 structural column bays total,
+  placing major piers at 2/11, 5/11 and 8/11 from the north end). The south-west
+  chamfer carries a single column of dark windows and dark opaque spandrels from
+  floor 2 to floor 39. Construction-era ground storefronts are not carried into 2013.
+- [*View from Marina City - South (6859587956)*](https://commons.wikimedia.org/wiki/File:View_from_Marina_City_-_South_(6859587956).jpg),
+  photographed **2012-03-17**, [1600 × 1071 original](https://upload.wikimedia.org/wikipedia/commons/3/32/View_from_Marina_City_-_South_%286859587956%29.jpg)
+  (SHA-256 `c809fa53a317469b769903fa25a35b855eec07fa301b8a543fb3590baa21a9aa`).
+  Sunlit full west elevation from the north-west (x ≈ 430–610, y ≈ 430–630).
+  Corroborates the 2012 persistence of the dark bronze curtain wall, the 3 deep
+  vertical major-pier shadow slots dividing the face at roughly 18%, 45% and 73%
+  from the north end (matching 2/11, 5/11 and 8/11 within wide-angle distortion),
+  the narrower northern super-bay, and the intermediate piers bisecting each pair of
+  apartment bays.
+- aapel, [*From prudential building 2*](https://commons.wikimedia.org/wiki/File:From_prudential_building_2_-_panoramio.jpg),
+  uploaded **2009-01-02** (capture date unknown, no later than upload),
+  [2974 × 4074 original](https://upload.wikimedia.org/wikipedia/commons/c/c7/From_prudential_building_2_-_panoramio.jpg)
+  (SHA-256 `6184ab45602bd2a4bb3210e9f0e5d420806bfd0c07cec42a8855313a46dc9278`).
+  Close-up aerial view of the east face's upper floors and roof from One Prudential
+  Plaza (east facade x ≈ 0–2250, y ≈ 2350–4074). Shows 6 northern east-face bays
+  of **4 square window panes each** separated by dark mullions and dark opaque
+  spandrels, beneath a pale horizontal floor-40 concrete band, dark floor-40 ribbon
+  glazing and pale roof parapet fascia. Establishes the stepped east profile: the
+  north-east bay and the central bay project outward (carrying the floor-40 band
+  forward with them), separated by a 2-bay recessed pocket; a second 2-bay recessed
+  pocket sits south of the central projecting bay. The concrete pier immediately
+  north of the central projecting bay measures roughly twice the width of the
+  adjacent intermediate piers (~33% vs ~15–18% of local bay pitch).
+- Ken Lund, [*McCormick Tribune Plaza & Ice Rink, Millennium Park, Chicago, Illinois (9181704938)*](https://commons.wikimedia.org/wiki/File:McCormick_Tribune_Plaza_%26_Ice_Rink,_Millennium_Park,_Chicago,_Illinois_(9181704938).jpg),
+  photographed **2013-06-27**, [4000 × 3000 original](https://upload.wikimedia.org/wikipedia/commons/2/25/McCormick_Tribune_Plaza_%26_Ice_Rink%2C_Millennium_Park%2C_Chicago%2C_Illinois_%289181704938%29.jpg)
+  (SHA-256 `90f5e4a2775029596be5d2dc95aabbf3f5a312c01e18516143980046e21c830a`).
+  Full-length 2013 daylight view of the south end, south-east chamfer and east face
+  (x ≈ 3280–3850, y ≈ 260–1600). Confirms **3 projecting east bays** (south-east
+  corner, center, north-east corner) separated by **2 recessed two-bay pockets**
+  (`1 + 2 + 1 + 2 + 1 = 7` bays and **6 piers** across the 89.7 m east face), dark
+  bronze east appearance contrasting with the pale concrete south end, and a single
+  dark glazed window column on the south-east chamfer.
+- Corroborating dated views:
+  - [*Streets of chicago (37) (5536684310)*](https://commons.wikimedia.org/wiki/File:Streets_of_chicago_(37)_(5536684310).jpg),
+    **2009-05-31** (3872 × 2592, SHA-256 `61e4f12fe0e62c9918222684c9baa6c929977d54d59354413050471f7aae0aba`),
+    and Roman Boed, [*Chicago from under the Cloud Gate (9694666470)*](https://commons.wikimedia.org/wiki/File:Chicago_from_under_the_Cloud_Gate_(9694666470).jpg),
+    **2013-08-08** (3318 × 1792, SHA-256 `cdcb90d1927609b9dfd1c2f15ca994cfd3619119d7b131a0f7fe76cf913711b1`):
+    corroborate the predominantly dark bronze east face, glazed south-east chamfer
+    and vertical pier rhythm in 2009 and 2013.
+  - Jakob von Raumer, [*Chicago (Millenium Park) - panoramio (8) (cropped)*](https://commons.wikimedia.org/wiki/File:Chicago_(Millenium_Park)_-_panoramio_(8)_(cropped).jpg),
+    **2012-11-11** (2592 × 1299, SHA-256 `bb2ea0436b527a6bb339aab73a57b8a4b968d7a6a5d9a77ea383935e50f0faf5`):
+    night view corroborating occupied windows on both south chamfers and the east
+    face.
+
+### Model and material decisions
+
+- **Observed geometry implemented:**
+  - West face (89.0 m, north to south): 7 projecting closed concrete piers (`0.58 m`
+    half-width / `0.66 m` depth for the 3 full-height major piers at `2/11`, `5/11`,
+    `8/11`; `0.44 m` / `0.52 m` for the 4 upper-only piers at `1/11`, `3.5/11`,
+    `6.5/11`, `9.5/11`) framing 8 projecting dark bronze apartment bay boxes (`0.26 m`
+    projection; 4 panes per standard bay, 3 per narrower northern bay) over a pale
+    floor-8 concrete transition band and a continuous dark bronze 6-storey office
+    curtain wall with dense vertical mullions. Capped by a pale floor-40 concrete
+    band, recessed dark floor-40 ribbon glazing and a projecting concrete parapet
+    fascia (`0.40 m`).
+  - East face (89.7 m, south to north): 6 projecting closed concrete piers at `k/7`
+    framing 7 bays of 4 panes each, with bays 1, 4 and 7 projecting outward (`0.38 m`)
+    and carrying the floor-40 concrete band and ribbon glass forward, bays 2, 3, 5
+    and 6 recessed (`0.07 m`), pier 4 north of the central bay widened (`0.78 m`
+    half-width / `0.74 m` depth), and a projecting concrete parapet fascia (`0.44 m`).
+  - South-east and south-west chamfers: single dark glazed window columns with
+    `0x343434` dark edge mullions and `0x3e3e3e` opaque bronze spandrels on floors
+    2–39, under a pale floor-40 concrete band, floor-40 window and parapet.
+- **Explicit approximations and inferences retained:**
+  - Pier widths, pier projections (`0.52–0.74 m`), bay step depths (`0.26 m` west,
+    `0.38 m` east) and mullion sections (`0.14–0.20 m`) are photographic estimates,
+    not construction drawings.
+  - Trees and adjacent structures occlude the lowest 7 floors of the east face in
+    the inspected 2009–2013 photographs; the continuous dark east office zone
+    crossed by the 4 boundary piers is inferred from the observed west office zone
+    and retained as an open verification item (`FID-MPP-004`).
+  - Existing estimated floor heights (`4.4 m` lobby, `3.7 m` office, `2.8 m`
+    apartment), generic ground-floor lobby, unsplit north end and omitted roof
+    equipment stay unchanged (`FID-MPP-003`).
+- **Colour and reflection material classification (`colour-materials.ts`,
+  `colour-palette.ts`):**
+  - Added `"Millennium Park Plaza · concrete piers"` mapped to `"concrete"` (sharing
+    the measured warm-white `229, 214, 201` precast swatch).
+  - Classified dark opaque spandrels (`0x3e3e3e`, including the south-end strips
+    between windows) as `"opaque spandrel"` and dark curtain-wall mullions (`0x343434`)
+    as `"dark metal"`, separating both from vision glass so sky reflections and
+    night room lighting reach only glass panes.
+  - Provisionally aliased `"opaque spandrel"` and `"dark metal"` to the measured
+    `"glass"` swatch (`60, 52, 42` from `Chicago.jpg`, which mixes glass and opaque
+    bronze framing on the 14-pixel south face) without adding an uncalibrated new
+    colour literal; independent sunny-face calibration remains open (`FID-MPP-004`).
+
+### Acceptance and retained comparisons
+
+- **Automated regressions:**
+  - `tests/building-kit.test.ts` confirms the model's reported `triangleCount`
+    (`63,332` triangles, up from `26,204`) matches its emitted triangles, with
+    watertight closed meshes, consistent outward winding and zero same-facing
+    coplanar overlaps.
+  - `tests/skyline-geography.test.ts` raycasts 7 west apartment piers vs 3 west
+    office major piers positioned at `2/11`, `5/11` and `8/11` from the north end,
+    west bay outward step above the floor-8 concrete band, 6 east apartment piers
+    vs 4 east office boundary piers, wider east pier 4, outward step of projecting
+    vs recessed east bays, dark glazed south chamfers, exact mapped grade footprint,
+    and per-vertex `skylineGlass` isolation (0 on concrete piers, panels, opaque
+    spandrels and dark mullions; 1 on vision glass) with exact colour-off
+    restoration.
+  - `tests/colour-materials.test.ts`, `scripts/checks/skyline-loading.ts --check`
+    and `tests/metrics.test.ts` pass.
+- **Visual inspection (both modes):**
+  - Captured matched before/after pairs via
+    `bun scripts/fidelity/render-colours.ts building-michigan-plaza-front-tall`
+    (after fixing `render-colours.ts` to call `renderFavicons()` after `buildSite()`
+    so favicons do not 404), at 1600 × 1000 with reduced motion and verified exact
+    colour-on change and byte-for-byte colour-off grayscale restoration within the
+    browser run on all four views. Metadata and artifact names are recorded in
+    [fidelity/millennium-long-faces-captures.json](fidelity/millennium-long-faces-captures.json).
+  - **Front (`building-detail.html?building=building-michigan-plaza-front-tall`,
+    south end, SE chamfer & east face):** replaces the flat pale checkerboard with
+    the stepped dark bronze east bays, 6 projecting warm-white concrete piers
+    (including wider pier 4), stepped floor-40 concrete band and glazed SE chamfer;
+    south end panels and office piers remain intact.
+  - **Side (`building-detail.html?building=building-michigan-plaza-front-tall`,
+    west face & north end):** shows the 7 projecting piers (3 descending through
+    the dark 6-storey office base, 4 landing on the pale floor-8 transition band),
+    8 grouped dark apartment bays, recessed floor-40 ribbon glass and projecting
+    parapet fascia; north end stays unchanged.
+  - **Skyline & Quarter (`skyline-3d.html?controls=open`):** confirms placement,
+    occlusion between Crain and One Prudential, and dark-bronze east contrast
+    beside the sunlit warm-white south face in both grayscale and sunny daylight.
+
+| View | Grayscale before / after | Daylight before / after |
+| --- | --- | --- |
+| Front | [before](fidelity/millennium-long-faces-front-grey-before.png) / [after](fidelity/millennium-long-faces-front-grey-after.png) | [before](fidelity/millennium-long-faces-front-day-before.png) / [after](fidelity/millennium-long-faces-front-day-after.png) |
+| Side | [before](fidelity/millennium-long-faces-side-grey-before.png) / [after](fidelity/millennium-long-faces-side-grey-after.png) | [before](fidelity/millennium-long-faces-side-day-before.png) / [after](fidelity/millennium-long-faces-side-day-after.png) |
+| Skyline | [before](fidelity/millennium-long-faces-skyline-grey-before.png) / [after](fidelity/millennium-long-faces-skyline-grey-after.png) | [before](fidelity/millennium-long-faces-skyline-day-before.png) / [after](fidelity/millennium-long-faces-skyline-day-after.png) |
+| Quarter | [before](fidelity/millennium-long-faces-quarter-grey-before.png) / [after](fidelity/millennium-long-faces-quarter-grey-after.png) | [before](fidelity/millennium-long-faces-quarter-day-before.png) / [after](fidelity/millennium-long-faces-quarter-day-after.png) |
