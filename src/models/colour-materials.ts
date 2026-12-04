@@ -135,11 +135,12 @@ export const colourMaterials: Readonly<Record<string, BuildingMaterials>> = {
     piers: ["concrete"],
     "corner balconies": ["concrete"],
   },
-  // A warm white precast slab with bronze-tinted glass.
+  // A warm white precast slab with bronze-tinted glass and dark bronze curtain-wall framing.
   "building-michigan-plaza-front-tall": {
     shell: ["neutral"],
-    "walls and windows": ["glass", { ...windows(0x727272, 0x484848), 0x666666: "concrete", 0x5e5e5e: "concrete" }],
+    "walls and windows": ["glass", { ...windows(0x727272, 0x484848), 0x666666: "concrete", 0x5e5e5e: "concrete", 0x3e3e3e: "opaque spandrel", 0x343434: "dark metal" }],
     "south concrete panels": ["concrete"],
+    "concrete piers": ["concrete"],
   },
   // Buff limestone over a granite base.
   "building-willoughby-tower": {

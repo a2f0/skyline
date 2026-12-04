@@ -151,6 +151,29 @@ next useful research discoverable. This is a maintained queue on invocation,
 not an automatic schedule or authorization to deploy or ship; follow the
 user's requested shipping workflow when given.
 
+## Update metrics
+
+The public `/metrics/` page ([docs/metrics.md](../../../docs/metrics.md)) tracks
+per-building geometry, colour-trial coverage, queue statuses and dated audit
+entries across `origin/main` commits:
+
+- In the fidelity change itself, keep `docs/building-fidelity.md` rows and dated
+  `##`/`###` audit headings in `docs/*-reference.md` compatible with
+  `scripts/metrics/lib/queue.ts` and `tests/metrics.test.ts` (included in
+  `bun run check`): use only declared statuses and separate multiple building
+  names with commas or slashes, never `"and"`.
+- After a fidelity change ships and merges to `main`, refreshing
+  `docs/metrics/history.json` requires its own explicit user authorization
+  (approving a fidelity PR does not automatically authorize a second PR). When
+  authorized, run `bun run metrics` from a fresh feature branch against fetched
+  `origin/main` (requires `tokei` on `PATH`; never pass an unreviewed branch to
+  `--ref`) so the merged fidelity commit is recorded, and ship the update as
+  `chore(metrics): record history` per `docs/metrics.md#refreshing-it`.
+- Only when the user explicitly authorizes a Cloudflare deploy, deploy from the
+  updated `main` (`bun run deploy`, which renders `dist/metrics/index.html` for
+  the site while keeping it out of the package) and run `bun run verify:deploy`
+  to confirm the live public `/metrics/` page matches byte for byte.
+
 This repository owns identical regular-file copies in
 `.agents/skills/building-fidelity` and `.claude/skills/building-fidelity`.
 Update both and verify with `diff -ru` between those directories. They are not

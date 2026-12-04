@@ -3,7 +3,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildSite, dist } from "../build/build-site.js";
+import { buildSite, dist, renderFavicons } from "../build/build-site.js";
 import { startServer } from "../lib/static-server.js";
 import { launch, closeChrome, settle, command } from "./lib/study-page.js";
 import { geographicBuildings } from "../../src/models/skyline-geography-data.js";
@@ -16,6 +16,7 @@ command("Usage: bun scripts/fidelity/render-colours.ts [--out directory] [buildi
   // A failed rerun must not leave a previous run's success record beside partial captures.
   rmSync(path.join(out, "captures.json"), { force: true });
   await buildSite();
+  await renderFavicons();
   const server = await startServer(dist);
   let browser: Awaited<ReturnType<typeof launch>> | undefined;
   const errors: string[] = [];

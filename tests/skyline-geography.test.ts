@@ -1236,7 +1236,7 @@ describe("mapped skyline geography", () => {
   });
 
   describe("Millennium Park Plaza", () => {
-    test("keeps the mapped slab, south panel joints and office piers, end strips and long-face grid", () => {
+    test("keeps the mapped slab, south panel joints and office piers, end strips, long-face piers and bays, and glazed chamfers", () => {
       const record = geographicBuildings.find((r) => r.shortName === "Millennium Park Plaza")!;
       const model = models["Millennium Park Plaza"]!;
       model.building.updateMatrixWorld(true);
@@ -1252,7 +1252,11 @@ describe("mapped skyline geography", () => {
         const p = [from[0] + t[0] * s, from[1] + t[1] * s];
         ray.set(new THREE.Vector3(p[0]! + n[0] * 20, y, p[1]! + n[1] * 20), new THREE.Vector3(-n[0], 0, -n[1]));
         const found = ray.intersectObjects(meshes, false)[0]!;
-        expect(["Millennium Park Plaza · walls and windows", "Millennium Park Plaza · south concrete panels"]).toContain(found.object.name);
+        expect([
+          "Millennium Park Plaza · walls and windows",
+          "Millennium Park Plaza · south concrete panels",
+          "Millennium Park Plaza · concrete piers",
+        ]).toContain(found.object.name);
         return found;
       };
       const tone = (...args: Parameters<typeof surface>) => {
@@ -1260,7 +1264,7 @@ describe("mapped skyline geography", () => {
         return material.vertexColors ? mesh.geometry.getAttribute("color").getX(found.face!.a) : material.color.r;
       };
       const is = (hex: number) => (r: number) => Math.abs(r - new THREE.Color(hex).r) < 0.002;
-      const [concrete, strip] = [is(0x666666), is(0x3e3e3e)];
+      const [concrete, strip, mullion] = [is(0x666666), is(0x3e3e3e), is(0x343434)];
       // A window's glass: one of the four tones, or a lit or dimmed pane.
       const glass = (r: number) => [0x2e2e2e, 0x323232, 0x363636, 0x3a3a3a, 0x727272, 0x484848].some((hex) => is(hex)(r));
       // The published top over the slab.
@@ -1287,11 +1291,96 @@ describe("mapped skyline geography", () => {
           expect(is(0x5e5e5e)(tone(west, east, s, floor(level) - 0.3)), "a recessed concrete joint, never glazing").toBe(true);
         }
       }
-      // The east face: a punched window every 3 m between piers; the south-east chamfer solid.
-      const [south, north] = [at(1), at(0)], bay = Math.hypot(north[0] - south[0], north[1] - south[1]) / 30;
-      expect(glass(tone(south, north, 15.5 * bay, floor(20) + 1.2)), "a window").toBe(true);
-      expect(concrete(tone(south, north, 15 * bay, floor(20) + 1.2)), "a pier").toBe(true);
-      expect(concrete(tone(at(2), at(1), 1.2, floor(20) + 1.2)), "the chamfer").toBe(true);
+      // Count distinct projecting concrete-pier runs along a long face by dense raycasting.
+      const pierRuns = (from: Vec2, to: Vec2, y: number) => {
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const runs: { start: number; end: number }[] = [];
+        for (let s = 0.5; s <= length - 0.5; s += 0.2) {
+          const hit = surface(from, to, s, y);
+          const isPier = hit.object.name === "Millennium Park Plaza · concrete piers";
+          const current = runs.at(-1);
+          if (isPier && (!current || s - current.end > 0.35)) runs.push({ start: s, end: s });
+          else if (isPier && current) current.end = s;
+        }
+        return runs;
+      };
+      // West face (Michigan Ave, north -> south): 7 projecting piers dividing 8 apartment
+      // bays, with 3 full-height major piers descending through the 6-storey dark office
+      // base and 4 upper-only piers stopping above the floor-8 transition band.
+      const [northWest, southWest] = [at(5), at(4)];
+      const westAptPiers = pierRuns(northWest, southWest, floor(20) + 1.2);
+      const westOffPiers = pierRuns(northWest, southWest, floor(4) + 1.2);
+      expect(westAptPiers.length, "west apartment face has 7 projecting concrete piers (8 bays)").toBe(7);
+      expect(westOffPiers.length, "west office base has 3 full-height concrete piers (4 super-bays)").toBe(3);
+      const westLen = Math.hypot(southWest[0] - northWest[0], southWest[1] - northWest[1]);
+      // Confirm the narrower 2-column northern super-bay sits at the north end (major piers at 2/11, 5/11, 8/11 from northWest).
+      [2 / 11, 5 / 11, 8 / 11].forEach((fraction, idx) => {
+        const mid = (westOffPiers[idx]!.start + westOffPiers[idx]!.end) / 2;
+        near(mid, westLen * fraction, 0.35);
+      });
+      // Apartment bay projects ahead of office glazing, above a pale concrete floor-8 band.
+      const westSampleS = westLen * (4.25 / 11);
+      const westAptHit = surface(northWest, southWest, westSampleS, floor(20) + 1.2);
+      const westOffHit = surface(northWest, southWest, westSampleS, floor(4) + 1.2);
+      expect(westOffHit.distance - westAptHit.distance, "west apartment bays step proud of office glazing").toBeGreaterThan(0.15);
+      expect(glass(tone(northWest, southWest, westSampleS, floor(20) + 1.2)) || mullion(tone(northWest, southWest, westSampleS, floor(20) + 1.2)), "west apartment bay glazing/mullion").toBe(true);
+      expect(strip(tone(northWest, southWest, westSampleS, floor(20) + 0.1)), "west apartment bay opaque bronze spandrel").toBe(true);
+      expect(concrete(tone(northWest, southWest, westSampleS, floor(8) + 0.1)), "west floor-8 concrete transition band").toBe(true);
+      expect(concrete(tone(northWest, southWest, westSampleS, floor(40) + 0.1)), "west floor-40 concrete band").toBe(true);
+      // East face (south -> north): 6 projecting piers dividing 7 stepped bays
+      // (1 projecting + 2 recessed + 1 projecting + 2 recessed + 1 projecting), with pier 4
+      // north of the central projecting bay visibly wider than the recessed-pocket piers.
+      const [southEast, northEast] = [at(1), at(0)];
+      const eastAptPiers = pierRuns(southEast, northEast, floor(20) + 1.2);
+      const eastOffPiers = pierRuns(southEast, northEast, floor(4) + 1.2);
+      expect(eastAptPiers.length, "east apartment face has 6 projecting concrete piers (7 bays)").toBe(6);
+      expect(eastOffPiers.length, "east office base carries the 4 boundary piers").toBe(4);
+      const pierWidth = (run: { start: number; end: number }) => run.end - run.start;
+      expect(pierWidth(eastAptPiers[3]!), "east pier 4 is wider than intermediate piers").toBeGreaterThan(pierWidth(eastAptPiers[1]!) + 0.4);
+      const eastLen = Math.hypot(northEast[0] - southEast[0], northEast[1] - southEast[1]);
+      const eastProjectingHit = surface(southEast, northEast, eastLen * (3.5 / 7), floor(20) + 1.2);
+      const eastRecessedHit = surface(southEast, northEast, eastLen * (2.5 / 7), floor(20) + 1.2);
+      expect(eastRecessedHit.distance - eastProjectingHit.distance, "east projecting bay steps proud of recessed pocket").toBeGreaterThan(0.25);
+      expect(strip(tone(southEast, northEast, eastLen * (3.5 / 7), floor(20) + 0.1)), "east apartment bay opaque bronze spandrel").toBe(true);
+      expect(concrete(tone(southEast, northEast, eastLen * (3.5 / 7), floor(40) + 0.1)), "east floor-40 concrete band").toBe(true);
+      // Both south chamfers carry dark glazed columns with opaque bronze spandrels under floor-40 concrete.
+      for (const [label, a, b] of [["south-east", at(2), at(1)], ["south-west", at(4), at(3)]] as const) {
+        const mid = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+        expect(glass(tone(a, b, mid, floor(20) + 1.2)), `${label} chamfer glass`).toBe(true);
+        expect(strip(tone(a, b, mid, floor(20) + 0.1)), `${label} chamfer opaque bronze spandrel`).toBe(true);
+        expect(concrete(tone(a, b, mid, floor(40) + 0.1)), `${label} chamfer floor-40 concrete band`).toBe(true);
+      }
+      // Material reflection isolation: concrete piers, panels, opaque spandrels and dark
+      // mullions must never inherit vision-glass sky reflections, and colour-off restores greys.
+      const piersMesh = meshes.find((mesh) => mesh.name === "Millennium Park Plaza · concrete piers")!;
+      const wallMesh = meshes.find((mesh) => mesh.name === "Millennium Park Plaza · walls and windows")!;
+      const piersCompile = (piersMesh.material as THREE.MeshToonMaterial).onBeforeCompile;
+      const wallOriginalColors = Float32Array.from(wallMesh.geometry.getAttribute("color").array as ArrayLike<number>);
+      const controller = createSkylineColour([model]);
+      try {
+        controller.set(true);
+        expect(Array.from(piersMesh.geometry.getAttribute("skylineGlass")?.array ?? []).every((v) => v === 0)).toBe(true);
+        expect((piersMesh.material as THREE.MeshToonMaterial).onBeforeCompile).toBe(piersCompile);
+        const mask = wallMesh.geometry.getAttribute("skylineGlass")!;
+        expect(mask, "walls and windows carries per-vertex glass mask").toBeDefined();
+        let sawGlass = 0, sawOpaque = 0;
+        for (let i = 0; i < mask.count; i += 1) {
+          const grey = wallOriginalColors[i * 3]!;
+          const masked = mask.getX(i);
+          if (concrete(grey) || is(0x5e5e5e)(grey) || strip(grey) || mullion(grey)) {
+            expect(masked, `opaque vertex hex=0x${new THREE.Color(grey, grey, grey).getHexString()} stays unreflective`).toBe(0);
+            sawOpaque += 1;
+          } else if (glass(grey)) {
+            expect(masked, "vision glass vertex receives reflection mask").toBe(1);
+            sawGlass += 1;
+          }
+        }
+        expect(sawGlass).toBeGreaterThan(0);
+        expect(sawOpaque).toBeGreaterThan(0);
+      } finally {
+        controller.set(false);
+      }
+      expect(Float32Array.from(wallMesh.geometry.getAttribute("color").array as ArrayLike<number>)).toEqual(wallOriginalColors);
       // The exact mapped outline at grade.
       const shell = meshes.find((mesh) => mesh.name === "Millennium Park Plaza · shell")!.geometry.getAttribute("position");
       const grade = new Set<string>();

@@ -127,6 +127,12 @@ export const measuredColours: Readonly<Record<string, Readonly<Partial<Record<Ma
   "building-michigan-plaza-front-tall": {
     concrete: 0xe5d6c9,
     ...glass(0x3c342a),
+    // FID-MPP-001: Chicago.jpg mixes dark glass and opaque bronze-brown spandrels/mullions
+    // on the 14-pixel south face. Alias the opaque curtain-wall framing provisionally to
+    // the measured dark-bronze swatch so it keeps its warm dark tone without inheriting
+    // vision-glass reflections or night room lighting; sunny-face calibration stays open.
+    "opaque spandrel": "glass",
+    "dark metal": "glass",
     neutral: null,
   },
   // docs/trump-reference.md, 2026-10-09 — Daytime colours from Chicago.jpg.
