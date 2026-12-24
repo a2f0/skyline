@@ -159,7 +159,7 @@ console.log(JSON.stringify({ dom: typeof window, copy: typeof copySkylineAssets,
     // Real type files behind Bun-style symlinks reproduce declaration
     // portability failures that a flat checkout dependency layout can conceal.
     const types = path.join(host, "node_modules/.bun/types/node_modules/@types");
-    await cp(path.join(root, "node_modules/@types"), types, { recursive: true, dereference: true });
+    await cp(path.join(hostModules, "@types"), types, { recursive: true, dereference: true });
     await symlink(types, path.join(host, "node_modules/@types"));
     // The installed GitHub source has neither generated artifacts nor its own
     // node_modules. The consuming application's postinstall builds it explicitly.
