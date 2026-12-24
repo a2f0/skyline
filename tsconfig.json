@@ -14,6 +14,6 @@
     "src/models/*.ts",
     "scripts/**/*.ts",
     "tests/*.ts",
-    "src/vendor/three-r186.d.ts"
+    "src/vendor/three-r188.d.ts"
   ]
 }

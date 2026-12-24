@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import { createBuilder, line } from "./building-kit.js";
 import type { BuildingModel, Builder, BatchData, Run, Vec2, Vec3 } from "./building-kit.js";
 import { chainsOf, gridBox, mitredBox, orient, paintedSlab, planOf, turnAt } from "./facade-grid.js";

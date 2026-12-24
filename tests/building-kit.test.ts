@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import * as THREE from "../src/vendor/three-r186.js";
+import * as THREE from "../src/vendor/three-r188.js";
 import * as kit from "../src/models/building-kit.js";
 import type { BatchData, Builder, BuildingModel, Omission, Plan, Vec2, Vec3 } from "../src/models/building-kit.js";
 import { models, fitted, trump, twoPrudential } from "../scripts/fidelity/lib/skyline-landmarks.js";

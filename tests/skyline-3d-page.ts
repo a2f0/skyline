@@ -9,7 +9,7 @@ import { closeChrome, launchChrome, SETUP_TIMEOUT, TEARDOWN_TIMEOUT } from "../s
 import { geographicBuildings } from "../src/models/skyline-geography-data.js";
 import { createGeographicBuilding } from "../src/models/skyline-geography.js";
 import { toneOf } from "../src/models/colour-materials.js";
-import type * as THREE from "../src/vendor/three-r186.js";
+import type * as THREE from "../src/vendor/three-r188.js";
 import type { BuildingStudyApi } from "../src/study-viewer.js";
 import { isThreeDeprecation } from "./three-warnings.js";
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import * as THREE from "../src/vendor/three-r186.js";
+import * as THREE from "../src/vendor/three-r188.js";
 import { batchOf, colourMaterials, createDaylight, createSkylineColour, daylightGround, deferSkylineColour, daylightIntensities, exposure, materialNames, paint, swatchesOf, toneOf } from "../src/models/colour-materials.js";
 import type { Batch, MaterialName } from "../src/models/colour-materials.js";
 import { daylightColours, measuredColours } from "../src/models/colour-palette.js";

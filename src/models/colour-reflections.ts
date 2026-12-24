@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import { daylightColours, nightColours } from "./colour-palette.js";
 import type { NightLighting } from "./night-windows.js";
 

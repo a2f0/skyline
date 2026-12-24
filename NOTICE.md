@@ -3,7 +3,7 @@
 Package metadata uses `UNLICENSED`. This release does not add a license for the
 project's source code or artwork.
 
-The self-contained viewer includes Three.js r186 under the MIT license. Its full
+The self-contained viewer includes Three.js r188 under the MIT license. Its full
 notice is packaged at `site/vendor/THREE-LICENSE.txt`. Imported scene and building
 modules use the consuming application's `three` dependency instead.
 

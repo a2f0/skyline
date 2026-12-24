@@ -20,6 +20,6 @@
     "package-assets.ts",
     "study-types.ts",
     "models/*.ts",
-    "vendor/three-r186.d.ts"
+    "vendor/three-r188.d.ts"
   ]
 }

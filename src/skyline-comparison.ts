@@ -1,4 +1,4 @@
-import * as THREE from "./vendor/three-r186.js";
+import * as THREE from "./vendor/three-r188.js";
 import { geographicBuildings } from "./models/skyline-geography-data.js";
 import { buildingGroundBounds, groundFootprints, geographicOrigin } from "./models/skyline-geography.js";
 import type { BuildingModel } from "./models/building-kit.js";

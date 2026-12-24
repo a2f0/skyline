@@ -5,7 +5,7 @@ import type { Frame, Page } from "playwright";
 import { geographicBuildings } from "../src/models/skyline-geography-data.js";
 import { createGeographicBuilding, footprintMetrics } from "../src/models/skyline-geography.js";
 import { celebrations } from "../src/models/celebrations.js";
-import type * as THREE from "../src/vendor/three-r186.js";
+import type * as THREE from "../src/vendor/three-r188.js";
 import { isThreeDeprecation } from "./three-warnings.js";
 import { chroma, lampTints, litPixels, near, nightChanges, openScene, origin, pageWatch, pixelAt, settle, expectChangedPicture, expectSamePicture, sceneChrome } from "./skyline-3d-page.js";
 
@@ -349,7 +349,7 @@ describe("full-screen 3D skyline", () => {
       const [u, v] = await page.evaluate((point) => window.__buildingStudy!.projectPoint("layer3", point), [center[0], record.height / 2, -center[1]]);
       await page.mouse.click(box.x + u * box.width, box.y + v * box.height, { button: "right" });
       await page.evaluate(async () => {
-        const { DataTexture } = await import(new URL("vendor/three-r186.js", location.href).href) as typeof THREE;
+        const { DataTexture } = await import(new URL("vendor/three-r188.js", location.href).href) as typeof THREE;
         const dispose = DataTexture.prototype.dispose;
         const counts = window as unknown as { disposedSkies: number };
         counts.disposedSkies = 0;
@@ -411,7 +411,7 @@ describe("full-screen 3D skyline", () => {
     await page.goto(`${origin}/skyline-3d.html`);
     await openScene(page);
     const result = await page.evaluate(async () => {
-      const T = await import(new URL("vendor/three-r186.js", location.href).href) as typeof THREE;
+      const T = await import(new URL("vendor/three-r188.js", location.href).href) as typeof THREE;
       const { glassReflection } = await import(new URL("models/colour-reflections.js", location.href).href) as typeof import("../src/models/colour-reflections.js");
       const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true });
       renderer.setSize(300, 100);

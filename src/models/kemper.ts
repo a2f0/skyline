@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import type { BuildingModel, Vec2, Vec3 } from "./building-kit.js";
 
 // Proportions follow the existing SVG, in the Crain model's scene units.

@@ -38,7 +38,7 @@ const staticFiles = [
   "stars.svg",
   "study.css",
   "viewer.css",
-  "vendor/three-r186.js",
+  "vendor/three-r188.js",
   "vendor/THREE-LICENSE.txt",
 ];
 

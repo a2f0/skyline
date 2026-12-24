@@ -22,7 +22,7 @@ if (typeof manifest !== "object" || manifest === null || !("files" in manifest) 
 const recorded = Object.keys(manifest.files);
 const skillFile = /^\.(?:agents|claude)\/skills\/[^/]+\//;
 const managed = recorded.filter((file) => skillFile.test(file));
-const exempt = new Set(["src/skyline.jpg", "src/vendor/three-r186.js", "src/models/colour-palette.ts", "bun.lock", "tests/grayscale.test.ts", ...managed]);
+const exempt = new Set(["src/skyline.jpg", "src/vendor/three-r188.js", "src/models/colour-palette.ts", "bun.lock", "tests/grayscale.test.ts", ...managed]);
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" })
   .split("\0").filter((file) => file && !exempt.has(file));
 

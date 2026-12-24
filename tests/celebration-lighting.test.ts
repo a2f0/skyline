@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as THREE from "../src/vendor/three-r186.js";
+import * as THREE from "../src/vendor/three-r188.js";
 import { celebrations } from "../src/models/celebrations.js";
 import { blueCrossLevels } from "../src/models/blue-cross-geographic.js";
 import { geographicBuildings } from "../src/models/skyline-geography-data.js";

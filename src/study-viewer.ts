@@ -1,4 +1,4 @@
-import * as THREE from "./vendor/three-r186.js";
+import * as THREE from "./vendor/three-r188.js";
 import type { BuildingModel, Vec3 } from "./models/building-kit.js";
 import type { CelebrationId } from "./models/celebrations.js";
 import type { Daylight, FitBox, PlatformOptions, ShadowCameraOptions, StudyView, StudyLayout, StudyLabel } from "./study-types.js";
@@ -47,7 +47,7 @@ declare global {
 // The vendored bundle includes the OrbitControls example module, whose
 // published types live in the three examples tree. This declares the subset
 // the viewer uses.
-declare module "./vendor/three-r186.js" {
+declare module "./vendor/three-r188.js" {
   export class OrbitControls extends THREE.EventDispatcher<{ change: Event; start: Event; end: Event }> {
     constructor(object: THREE.Camera, domElement?: HTMLElement);
     object: THREE.Camera;

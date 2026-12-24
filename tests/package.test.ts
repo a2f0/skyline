@@ -36,6 +36,9 @@ describe("the viewer's module list", () => {
 
 describe("published Skyline package", () => {
   let temporary: string, consumer: string, installed: string, packed: PackResult;
+  // The consumer's own `three` and `@types/three`: this repository's, or another series the peer
+  // range accepts (docs/development.md, "Updating dependencies").
+  const hostModules = path.resolve(root, process.env["SKYLINE_HOST_MODULES"] || "node_modules");
   beforeAll(async () => {
     // The check runner builds the package itself, before this and the browser suites start:
     // building here would rebuild dist/ under the suites reading it.
@@ -49,8 +52,8 @@ describe("published Skyline package", () => {
     execFileSync("tar", ["-xzf", path.join(temporary, packed.filename), "--strip-components=1", "-C", installed]);
     // Only declared dependencies come from the local cache. Package code/assets
     // come exclusively from the tarball; the consumer has no source checkout.
-    await symlink(path.join(root, "node_modules/three"), path.join(consumer, "node_modules/three"));
-    await symlink(path.join(root, "node_modules/@types"), path.join(consumer, "node_modules/@types"));
+    await symlink(path.join(hostModules, "three"), path.join(consumer, "node_modules/three"));
+    await symlink(path.join(hostModules, "@types"), path.join(consumer, "node_modules/@types"));
     await writeFile(path.join(consumer, "package.json"), '{"name":"skyline-consumer","type":"module"}\n');
   }, { timeout: 60_000 });
   afterAll(async () => { if (temporary) await rm(temporary, { recursive: true, force: true }); });
@@ -64,7 +67,7 @@ describe("published Skyline package", () => {
     for (const file of await deployedFiles()) expect(files).not.toContain(`site/${file}`);
     // Nor its `_headers`, which keeps the standalone site out of search: a host keeps its own headers.
     expect(files).not.toContain("site/_headers");
-    for (const file of ["lib/skyline-package.d.ts", "lib/skyline-shell.d.ts", "lib/skyline-three.d.ts", "lib/three-engine.d.ts", "site/vendor/three-r186.bundle.js", "site/skyline-viewer.js", "site/viewer.css", "lib/skyline-scene.d.ts", "lib/package-assets.d.ts", "lib/models/building-kit.d.ts", "lib/models/window-illumination.d.ts", "lib/models/celebrations.d.ts", "lib/vendor/three-r186.d.ts", "site/vendor/THREE-LICENSE.txt", "NOTICE.md"]) expect(files).toContain(file);
+    for (const file of ["lib/skyline-package.d.ts", "lib/skyline-shell.d.ts", "lib/skyline-three.d.ts", "lib/three-engine.d.ts", "site/vendor/three-r188.bundle.js", "site/skyline-viewer.js", "site/viewer.css", "lib/skyline-scene.d.ts", "lib/package-assets.d.ts", "lib/models/building-kit.d.ts", "lib/models/window-illumination.d.ts", "lib/models/celebrations.d.ts", "lib/vendor/three-r188.d.ts", "site/vendor/THREE-LICENSE.txt", "NOTICE.md"]) expect(files).toContain(file);
     expect(files.some((file) => /\.secrets|terraform|scripts\/|tests\/|skyline\.jpg|skyline\.svg$/.test(file))).toBe(false);
     const metadata = JSON.parse(await readFile(path.join(installed, "package.json"), "utf8")) as { name: string; private?: boolean; publishConfig?: { access?: string }; scripts: Record<string, string> };
     expect(metadata.name).toBe("@a2f0/skyline");
@@ -121,9 +124,9 @@ console.log(JSON.stringify({ dom: typeof window, copy: typeof copySkylineAssets,
     const result = JSON.parse(output) as { dom: string; copy: string; engine: string[]; hostEngine: boolean; models: number; records: number; triangles: number; align: string; lights: boolean; shadowTypes: boolean };
     expect(result.dom).toBe("undefined");
     // `@a2f0/skyline/three` hands the viewer exactly what the assets' engine module exports.
-    const vendored = await readFile(path.join(installed, "site/vendor/three-r186.js"), "utf8");
+    const vendored = await readFile(path.join(installed, "site/vendor/three-r188.js"), "utf8");
     expect(result.engine).toEqual(/export const \{ ([^}]+) \} = engine;/.exec(vendored)![1]!.split(", ").sort());
-    expect(Object.keys(await import(path.join(root, "src/vendor/three-r186.js"))).sort()).toEqual(result.engine);
+    expect(Object.keys(await import(path.join(root, "src/vendor/three-r188.js"))).sort()).toEqual(result.engine);
     expect(result.copy).toBe("function");
     expect(result.hostEngine).toBe(true);
     expect(result.models).toBe(result.records);
@@ -297,7 +300,7 @@ window.mountFixture({ colour: query.get('colour') === '1', ...(query.has('theme'
           expect(await page.locator("#stars").evaluate((sky) => getComputedStyle(sky).transitionDuration)).toBe(viewport.width < 600 ? "0s" : "1.6s");
           await page.waitForFunction(() => getComputedStyle(document.querySelector("#host > [role=region]")!.shadowRoot!.querySelector("#stars")!).opacity === "1");
           // Without the host's engine, the scene loads the copy in the assets.
-          expect(requested.some((url) => url.endsWith("/nested/skyline/vendor/three-r186.bundle.js"))).toBe(true);
+          expect(requested.some((url) => url.endsWith("/nested/skyline/vendor/three-r188.bundle.js"))).toBe(true);
           await page.locator("#embedded-original").waitFor({ state: "hidden" });
           expect(await page.locator(".controls").count(), "a host's viewer has no site toolbar").toBe(0);
           expect(await page.locator("#skyline-3d-scene").isVisible()).toBe(true);
@@ -720,14 +723,14 @@ if (mode === 'reject-destroyed') {
           const multiple = warnings.filter((warning) => warning.includes("Multiple instances of Three.js"));
           const fallback = warnings.filter((warning) => warning.includes("could not use the page's Three.js"));
           if (mode === "share") {
-            expect(requested, "the shared engine replaces the assets' copy").not.toContain("/skyline/vendor/three-r186.bundle.js");
+            expect(requested, "the shared engine replaces the assets' copy").not.toContain("/skyline/vendor/three-r188.bundle.js");
             expect(multiple).toEqual([]);
           } else if (mode === "reject-destroyed") {
             expect(fallback).toEqual([]);
           } else {
             // Without the option, or with an engine that fails to load, the viewer runs its own
             // copy beside the page's, as three warns.
-            expect(requested).toContain("/skyline/vendor/three-r186.bundle.js");
+            expect(requested).toContain("/skyline/vendor/three-r188.bundle.js");
             expect(multiple).toHaveLength(1);
             expect(fallback).toHaveLength(mode === "reject" ? 1 : 0);
           }
@@ -890,7 +893,7 @@ window.mountNow = () => {
     const { copySkylineAssets } = await import(pathToFileURL(path.join(installed, "lib/package-assets.js")).href) as { copySkylineAssets(destination: string): Promise<void> };
     await copySkylineAssets(path.join(publicDirectory, "skyline"));
     const list = JSON.parse(await readFile(path.join(publicDirectory, "skyline/viewer-modules.json"), "utf8")) as { modules: string[]; engine: string };
-    expect(list.engine).toBe("vendor/three-r186.bundle.js");
+    expect(list.engine).toBe("vendor/three-r188.bundle.js");
     expect(list.modules).toContain("skyline-3d.js");
     await writeFile(path.join(consumer, "preload-host.ts"), `
 import { mountSkyline } from '@a2f0/skyline';
