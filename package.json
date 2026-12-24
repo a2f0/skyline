@@ -89,6 +89,18 @@
     "release:plan": "agent-tool release plan package.json --github-output",
     "timings": "bun scripts/testing/show-timings.ts"
   },
+  "overrides": {
+    "@cloudflare/workers-utils@0.67.1": {
+      "undici": "8.14.1"
+    },
+    "miniflare@5.20261217.1": {
+      "undici": "8.14.1",
+      "ws": "8.23.4"
+    },
+    "wrangler@4.177.0": {
+      "undici": "8.14.1"
+    }
+  },
   "devDependencies": {
     "@a2f0/agent-tool": "0.1.109",
     "@tsconfig/strictest": "^2.0.9",

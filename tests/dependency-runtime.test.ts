@@ -16,6 +16,7 @@ test("Wrangler's local Images binding decodes SVG and transforms it through Shar
   }
   const result = execFileSync("node", ["--input-type=module", "--eval", `
     import assert from "node:assert/strict";
+    import { existsSync } from "node:fs";
     import { createRequire } from "node:module";
     const require = createRequire(process.cwd() + "/package.json");
     const wrangler = createRequire(require.resolve("wrangler/package.json"));
@@ -26,10 +27,16 @@ test("Wrangler's local Images binding decodes SVG and transforms it through Shar
     const semver = createRequire(miniflare.resolve("sharp"))("semver");
     assert.ok(typeof sharpVersion === "string" && semver.gte(sharpVersion, "0.35.5"), "Miniflare resolves vulnerable Sharp " + sharpVersion);
     assert.ok(semver.gte(sharp.versions.rsvg ?? "0.0.0", "2.63.2"), "Sharp loads vulnerable librsvg " + sharp.versions.rsvg);
-    const undiciVersion = miniflare("undici/package.json").version;
-    assert.ok(semver.gte(undiciVersion, "7.30.1"), "Miniflare resolves vulnerable Undici " + undiciVersion);
+    // workers-utils exports neither a CommonJS entry nor its package.json, so look for its folder.
+    const utilsPackage = wrangler.resolve.paths("@cloudflare/workers-utils").map((dir) => dir + "/@cloudflare/workers-utils/package.json").find((file) => existsSync(file));
+    assert.ok(utilsPackage, "Wrangler no longer installs @cloudflare/workers-utils; drop its override and this check");
+    const utils = createRequire(utilsPackage);
+    for (const [owner, load] of [["Wrangler", wrangler], ["workers-utils", utils], ["Miniflare", miniflare]]) {
+      const undiciVersion = load("undici/package.json").version;
+      assert.ok(semver.gte(undiciVersion, "8.14.1"), owner + " resolves vulnerable Undici " + undiciVersion);
+    }
     const wsVersion = miniflare("ws/package.json").version;
-    assert.ok(semver.gte(wsVersion, "8.23.0"), "Miniflare resolves vulnerable ws " + wsVersion);
+    assert.ok(semver.gte(wsVersion, "8.23.4"), "Miniflare resolves vulnerable ws " + wsVersion);
     const mf = new Miniflare({
       cf: false,
       telemetry: { enabled: false },
