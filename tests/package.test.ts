@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -39,6 +39,8 @@ describe("published Skyline package", () => {
   // The consumer's own `three` and `@types/three`: this repository's, or another series the peer
   // range accepts (docs/development.md, "Updating dependencies").
   const hostModules = path.resolve(root, process.env["SKYLINE_HOST_MODULES"] || "node_modules");
+  // Every other type package is this repository's, so the host folder needs only those two.
+  const hostTypes = async () => (await readdir(path.join(root, "node_modules/@types"))).map((name) => ({ name, from: path.join(name === "three" ? hostModules : path.join(root, "node_modules"), "@types", name) }));
   beforeAll(async () => {
     // The check runner builds the package itself, before this and the browser suites start:
     // building here would rebuild dist/ under the suites reading it.
@@ -53,7 +55,8 @@ describe("published Skyline package", () => {
     // Only declared dependencies come from the local cache. Package code/assets
     // come exclusively from the tarball; the consumer has no source checkout.
     await symlink(path.join(hostModules, "three"), path.join(consumer, "node_modules/three"));
-    await symlink(path.join(hostModules, "@types"), path.join(consumer, "node_modules/@types"));
+    await mkdir(path.join(consumer, "node_modules/@types"));
+    for (const { name, from } of await hostTypes()) await symlink(from, path.join(consumer, "node_modules/@types", name));
     await writeFile(path.join(consumer, "package.json"), '{"name":"skyline-consumer","type":"module"}\n');
   }, { timeout: 60_000 });
   afterAll(async () => { if (temporary) await rm(temporary, { recursive: true, force: true }); });
@@ -159,7 +162,7 @@ console.log(JSON.stringify({ dom: typeof window, copy: typeof copySkylineAssets,
     // Real type files behind Bun-style symlinks reproduce declaration
     // portability failures that a flat checkout dependency layout can conceal.
     const types = path.join(host, "node_modules/.bun/types/node_modules/@types");
-    await cp(path.join(hostModules, "@types"), types, { recursive: true, dereference: true });
+    for (const { name, from } of await hostTypes()) await cp(from, path.join(types, name), { recursive: true, dereference: true });
     await symlink(types, path.join(host, "node_modules/@types"));
     // The installed GitHub source has neither generated artifacts nor its own
     // node_modules. The consuming application's postinstall builds it explicitly.

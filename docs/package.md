@@ -376,9 +376,10 @@ Before 0.2, the viewer ran in an iframe. Hosts upgrading:
 ## Import a scene or a building
 
 For an application that owns its own renderer, install `three` r186, r187
-or r188 (`>=0.186.0 <0.189.0`); the scene and models draw the same with each. The
-mounted viewer needs this peer only to share the host's engine; scene/model imports
-always do.
+or r188 (`>=0.186.0 <0.189.0`); the scene and models draw the same with each. In
+TypeScript, also install the `@types/three` release that matches it, or the package's own
+range resolves the newest one. The mounted viewer needs this peer only to share the
+host's engine; scene/model imports always do.
 
 ```ts
 import { Group } from 'three';
