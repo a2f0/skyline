@@ -459,6 +459,14 @@ export function createBuildingStudy({
     clearHighlight();
   }
 
+  // The CSS length whose drawing buffer is a whole number of pixels. Three.js floors a fractional
+  // buffer, but from r188 rounds the viewport it draws with, which would stretch the picture past
+  // the buffer's edge. The quarter pixel absorbs the division's rounding error, either way.
+  function wholePixels(length: number) {
+    const pixelRatio = renderer.getPixelRatio();
+    return (Math.floor(length * pixelRatio) + 0.25) / pixelRatio;
+  }
+
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
     // A frame with no size, such as the skyline viewer's 3D scene while another mode shows,
@@ -468,7 +476,7 @@ export function createBuildingStudy({
     const previousFit = fittedDistance;
     const aspect = width / Math.max(height, 1);
     camera.aspect = aspect;
-    renderer.setSize(width, height, false);
+    renderer.setSize(wholePixels(width), wholePixels(height), false);
     // Fit both the tower's height and its footprint at narrow mobile widths:
     // by moving the eye, or at a fixed eye by widening the field of view.
     if (frameDistance === null) {
