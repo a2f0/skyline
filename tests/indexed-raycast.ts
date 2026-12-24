@@ -5,7 +5,7 @@
 // padded boxes a ray reaches, in their original order. Mesh.raycast's culling, Three's
 // triangle test, and its intersection records are unchanged, so every hit, and the order of
 // hits at equal distances, is what an unindexed cast returns.
-import * as THREE from "../src/vendor/three-r186.js";
+import * as THREE from "../src/vendor/three-r188.js";
 
 type Intersections = (this: THREE.Mesh, raycaster: THREE.Raycaster, intersects: THREE.Intersection[], ray: THREE.Ray) => void;
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;

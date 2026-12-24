@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as THREE from "../src/vendor/three-r186.js";
+import * as THREE from "../src/vendor/three-r188.js";
 import { chicagoDay, chicagoTime, solarPosition } from "../src/solar-time.js";
 import { createTimeLighting } from "../src/time-of-day.js";
 import { geographicOrigin } from "../src/models/skyline-geography.js";

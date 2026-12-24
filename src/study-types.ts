@@ -1,4 +1,4 @@
-import type * as THREE from "./vendor/three-r186.js";
+import type * as THREE from "./vendor/three-r188.js";
 import type { BuildingModel, Vec3 } from "./models/building-kit.js";
 
 export interface FitBox {

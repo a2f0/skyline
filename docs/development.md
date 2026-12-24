@@ -381,27 +381,37 @@ the lockfile's format (format 4 needs mise 2026.11.1 or later), so move those
 pins before the lock's format. The pack job disables the tool cache because its output goes
 to the trusted publisher. CI additionally tests the packed package on its Node 22 support
 floor. Locally, put an installed Node 22 release first on `PATH` and run
-`bun run check:package` for that check. The optional package peer remains the supported r186 series;
-regenerate its standalone browser bundle with `bun run vendor:three` when the
-engine or bundler changes, following [`src/vendor/README.md`](../src/vendor/README.md).
-Treat the engine, types, optional peer, vendor import path and upload allowlist
-as one group. The [r187 migration](https://github.com/mrdoob/three.js/wiki/Migration-Guide#186--187)
-changes PMREM appearance and render-target viewport/scissor behavior, removes
-`CubeUVReflectionMapping`, and introduces renderer use of `WeakRef` and
-`FinalizationRegistry`. Keep r186 until the full baseline/candidate visual and
-packed host-consumer checks establish the new public compatibility contract.
-Revisit r187 as one group only when its regenerated vendor passes the unchanged
-full gate, baseline/candidate drawing and opt-in colour comparisons across the
-supported viewports, and packed consumers with both bundled and host-shared r187.
-Verify the optional peer, model imports, asset paths and runtime support together;
-a successful build alone does not release this hold.
+`bun run check:package` for that check.
+
+The vendored engine is r188 and the optional `three` peer accepts r186, r187 and r188, so a
+host can take a new Skyline without moving its own engine. Treat the engine, `@types/three`,
+the peer range, the vendor import path and the upload allowlist as one group, following
+[`src/vendor/README.md`](../src/vendor/README.md); regenerate the browser bundle with
+`bun run vendor:three` whenever the engine or bundler changes. `@types/three` is a dependency
+because the published declarations import it, and its range equals the peer's, so a host's own
+types are used instead of a second copy. Skyline draws with toon, basic and line materials,
+which the r187 and r188 changes to image-based lighting, ambient specular and light probes do
+not reach. r188 also rounds the viewport it restores after the shadow pass, where r186 floored
+it, so `src/study-viewer.ts` sizes the renderer in whole buffer pixels and every series draws
+the same picture. A host's own physical materials may look different on a newer engine, which
+is why the older releases stay in the range. Before a new series joins the range, read its
+[migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide) and compare the
+baseline and candidate builds pixel for pixel across the views, colour, times of day, building
+details and viewports. Then run the package suite, which mounts both the bundled engine and a
+host's, against every series in the range: install its `three` and `@types/three` in an empty
+folder and point the suite's host at them. The gate and CI run it with the locked series only,
+so also run the others whenever `src/` starts using a Three.js API it did not use before.
+
+```sh
+SKYLINE_HOST_MODULES=<folder>/node_modules bun run check:package
+```
+
+Drop a series only when its suite fails or a needed API is missing from it.
 
 Run manager updates in a child environment with lifecycle scripts disabled;
 `NPM_CONFIG_IGNORE_SCRIPTS=true npm_config_ignore_scripts=true` is effective
-with the pinned Bun 1.4.4. Use explicit `--ignore-scripts` on installs.
-For Skyline's version 3 text lock, use agent-tool 0.1.40 or newer and the owning
-Bun 1.4.4 or newer for `agent-tool bun update --resolved <name>`
-([lock-format support](https://github.com/a2f0/agent-tool/pull/48)). The helper
+with the pinned Bun. Use explicit `--ignore-scripts` on installs. Refresh a locked
+transitive package with `agent-tool bun update --resolved <name>`. The helper
 preserves manifests, owner ranges, release-age policy and non-target resolutions.
 Inspect every `resolvedChanges` entry and re-audit after a refresh. If the guard
 refuses a target-only result, retain the resolution or update its owner through
@@ -432,14 +442,17 @@ It creates no remote bindings. Require that regression and `bun audit` to pass
 before changing this group; prefer an owning release that selects the fixed
 dependency naturally over a transitive override.
 
-Miniflare 5.20261019.1-beta pins Undici 7.29.1 and ws 8.21.0, so a scoped override
-selects Undici 7.30.1 for the EventSource, integrity-token and content-encoding fixes
-([Undici security release](https://github.com/nodejs/undici/releases/tag/v7.30.1)) and
-ws 8.23.1 for the unbounded automatic pong responses
-([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)). Wrangler 4.170.0's
-Miniflare still pins ws 8.21.0, so no owning release fixes it yet. Remove each entry when
-Wrangler's Miniflare selects a patched version directly, after the dependency runtime suite,
-deployment preview and audit pass. The overrides affect development tooling only; the
+Wrangler 4.177.0, its `@cloudflare/workers-utils` and Miniflare 5.20261217.1 pin Undici 8.13.1,
+and Miniflare pins ws 8.23.1, so scoped overrides select Undici 8.14.1
+([its security release](https://github.com/nodejs/undici/releases/tag/v8.14.1)) and ws 8.23.4
+([GHSA-8862-65x6-997w](https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w),
+[GHSA-25qv-j4h4-x525](https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525)). `bun audit` did not
+list these advisories when the pins were chosen, so check the
+[Undici](https://github.com/nodejs/undici/security/advisories) and
+[ws](https://github.com/websockets/ws/security/advisories) advisories themselves before changing
+this group. Each override names its owner's exact version, so a Wrangler update needs new entries
+or none: drop one when its owner selects a patched version directly, after the dependency runtime
+suite, deployment preview and audit pass. The overrides affect development tooling only; the
 published viewer uses neither Undici nor ws.
 
 Infrastructure updates require a real, complete, non-destructive preview with the

@@ -1,5 +1,5 @@
 // `@a2f0/skyline/three`: the part of the host's own Three.js the viewer uses, for
-// `mountSkyline`'s `three` option. Importing it needs the `three` peer (~0.186.0). Pass the
+// `mountSkyline`'s `three` option. Importing it needs the `three` peer (r186 to r188). Pass the
 // module, or a dynamic import of it, so the viewer shares the host's engine:
 //
 //   mountSkyline(container, { assetsUrl, three: import("@a2f0/skyline/three") });

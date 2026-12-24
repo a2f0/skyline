@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import { celebrations, windowWord } from "./celebrations.js";
 import type { Celebration, CelebrationId } from "./celebrations.js";
 

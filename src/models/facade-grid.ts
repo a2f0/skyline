@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import { line } from "./building-kit.js";
 import type { BatchData, Builder, Plan, Run, Vec2, Vec3 } from "./building-kit.js";
 

@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import type { WindowIllumination } from "./window-illumination.js";
 
 // Shared geometry for fitted skyline models. A plan is a list of runs, straight or
@@ -159,7 +159,7 @@ export interface Builder {
 type Edge = { readonly start: number; readonly end: number; readonly x: number; readonly y: number; readonly z: number };
 
 /**
- * Appends to `out` the line segments three's EdgesGeometry (r186) makes from non-indexed
+ * Appends to `out` the line segments three's EdgesGeometry (r188) makes from non-indexed
  * triangle `positions` at `thresholdAngle` degrees: the same segments, in the same order, with
  * the same values. It finds shared vertices and edges by number where three builds a string
  * for every vertex and edge, which cost most of a model's finishing time.

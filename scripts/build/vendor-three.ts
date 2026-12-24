@@ -8,7 +8,7 @@ const vendor = path.join(root, "src/vendor");
 const args = process.argv.slice(2);
 const check = args.length === 1 && args[0] === "--check";
 if (args.length && !check) throw new Error("Usage: bun scripts/build/vendor-three.ts [--check]");
-const bundle = path.join(vendor, "three-r186.js");
+const bundle = path.join(vendor, "three-r188.js");
 const installedLicense = path.join(root, "node_modules/three/LICENSE");
 const license = path.join(vendor, "THREE-LICENSE.txt");
 
@@ -33,5 +33,5 @@ if (check) {
 } else {
   await writeFile(bundle, output.contents);
   await copyFile(installedLicense, license);
-  console.log("Refreshed the vendored r186 browser bundle and Three.js license.");
+  console.log("Refreshed the vendored r188 browser bundle and Three.js license.");
 }

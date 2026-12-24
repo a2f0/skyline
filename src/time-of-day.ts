@@ -1,4 +1,4 @@
-import * as THREE from "./vendor/three-r186.js";
+import * as THREE from "./vendor/three-r188.js";
 import type { Daylight } from "./study-types.js";
 import type { ReflectionColours } from "./models/colour-reflections.js";
 import { daylightGround, daylightIntensities } from "./models/colour-materials.js";

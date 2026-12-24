@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import { along, arc, bulge, cornerNormal, createBuilder, deg, evenly, inside, line, point, station } from "./building-kit.js";
 import type { BatchData, BuildingModel, Normal, Plan, Station, Vec2, Vec3 } from "./building-kit.js";
 

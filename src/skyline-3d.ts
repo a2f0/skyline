@@ -1,4 +1,4 @@
-import type * as THREE from "./vendor/three-r186.js";
+import type * as THREE from "./vendor/three-r188.js";
 import { createBuildingStudy, frameBox } from "./study-viewer.js";
 import { createGeographicSkyline } from "./skyline-scene.js";
 import { chicagoDay, chicagoTime } from "./solar-time.js";

@@ -70,7 +70,7 @@ function checkSpec({ fitted, models }: { fitted: FittedSpec[]; models: ModelsEnt
 // Projects every landmark and fitted feature against the reference drawing. With
 // `report`, it also measures each model's silhouette and triangles.
 async function measureStudy({ landmarks, landmarkTolerance, fitted, models, report = false }: MeasureArgs): Promise<MeasureResult> {
-  const THREE = await import("./vendor/three-r186.js" as unknown as "../../../src/vendor/three-r186.js");
+  const THREE = await import("./vendor/three-r188.js" as unknown as "../../../src/vendor/three-r188.js");
   const source = await (await fetch((document.querySelector(".reference img") as HTMLImageElement).src)).text();
   const viewBox = (new DOMParser().parseFromString(source, "image/svg+xml").documentElement as unknown as SVGSVGElement).viewBox.baseVal;
   // Fit the reference to the canvas, accounting for the differently sized source pane in

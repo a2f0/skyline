@@ -1,4 +1,4 @@
-import type * as THREE from "../vendor/three-r186.js";
+import type * as THREE from "../vendor/three-r188.js";
 import type { MaterialName } from "./material-names.js";
 
 export interface NightLighting {

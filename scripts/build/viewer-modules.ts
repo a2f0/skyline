@@ -10,9 +10,9 @@ export const VIEWER_MODULES = "viewer-modules.json";
 
 // The viewer's module, and the scene's code, which it imports as soon as it mounts.
 const entries = ["skyline-viewer.js", "skyline-3d.js"];
-// The vendored engine in the package's assets, which its vendor/three-r186.js imports only when
+// The vendored engine in the package's assets, which its vendor/three-r188.js imports only when
 // the host offers no Three.js of its own (build-package.ts).
-const engine = "vendor/three-r186.bundle.js";
+const engine = "vendor/three-r188.bundle.js";
 
 export interface ViewerModules {
   /** Paths within the assets, the scene's code first and in import order, the viewer's own module excluded. */

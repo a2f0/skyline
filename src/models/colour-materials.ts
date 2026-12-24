@@ -1,4 +1,4 @@
-import * as THREE from "../vendor/three-r186.js";
+import * as THREE from "../vendor/three-r188.js";
 import type { BuildingModel } from "./building-kit.js";
 import { daylightColours, measuredColours } from "./colour-palette.js";
 import type { Daylight } from "../study-types.js";

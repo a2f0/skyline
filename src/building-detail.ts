@@ -1,4 +1,4 @@
-import * as THREE from "./vendor/three-r186.js";
+import * as THREE from "./vendor/three-r188.js";
 import { createBuildingStudy } from "./study-viewer.js";
 import { skylineAzimuth } from "./skyline-comparison.js";
 import { geographicBuildings } from "./models/skyline-geography-data.js";

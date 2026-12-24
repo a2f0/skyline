@@ -303,6 +303,26 @@ describe("full-screen 3D skyline", () => {
     }
   }, { timeout: 180_000 });
 
+  test("draws to exactly the drawing buffer's pixels at fractional pixel ratios", async () => {
+    // Three.js releases round a fractional viewport differently from its buffer, which would
+    // stretch the picture by a pixel and cut its top row; the viewer sizes both in whole pixels.
+    for (const [width, height, deviceScaleFactor] of [[1201, 801, 1.5], [1207, 803, 1.1], [1024, 768, 2]] as const) {
+      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
+      await watch(page);
+      await page.goto(`${origin}/skyline-3d.html`);
+      await page.waitForFunction(() => window.__buildingStudy?.ready);
+      await settle(page);
+      const { buffer, viewport, box } = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>("#building")!, gl = canvas.getContext("webgl2")!;
+        const { width, height } = canvas.getBoundingClientRect();
+        return { buffer: [canvas.width, canvas.height], viewport: Array.from(gl.getParameter(gl.VIEWPORT) as Int32Array), box: [width, height] };
+      });
+      expect(buffer, `at ${deviceScaleFactor}`).toEqual(box.map((length) => Math.floor(length * deviceScaleFactor)));
+      expect(viewport, `at ${deviceScaleFactor}`).toEqual([0, 0, ...buffer]);
+      await page.close();
+    }
+  }, { timeout: 180_000 });
+
   test("zooms out to four times the skyline's distance, with every building still in frame", async () => {
     const { drawingView } = createGeographicSkyline();
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

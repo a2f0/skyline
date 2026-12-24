@@ -234,8 +234,8 @@ Keep the host's header, footer, sizing, and stacking in that application.
 
 ### Share the page's Three.js
 
-The viewer's 3D scene renders with Three.js r186. By default it loads the copy in the
-assets, `vendor/three-r186.bundle.js` (about 140 KB compressed), only when a scene
+The viewer's 3D scene renders with Three.js r188. By default it loads the copy in the
+assets, `vendor/three-r188.bundle.js` (about 140 KB compressed), only when a scene
 first needs it, so a host needs no `three` dependency. A page that already runs
 Three.js would then run two engines, and Three.js warns "Multiple instances of
 Three.js being imported". Such a page can share its own instead, through the `three`
@@ -246,7 +246,7 @@ mountSkyline(container, { assetsUrl: '/static/skyline/', three: import('@a2f0/sk
 ```
 
 `@a2f0/skyline/three` re-exports from the host's `three` (the optional peer,
-`~0.186.0`) exactly the classes the viewer uses, and `OrbitControls`, so a bundler keeps
+r186, r187 or r188) exactly the classes the viewer uses, and `OrbitControls`, so a bundler keeps
 no more of the engine than the viewer needs; the viewer then never requests its own
 copy. Pass the module, or a promise of it as above, which keeps it out of the host's
 first bundle when the viewer mounts later. The page's first scene takes the engine
@@ -375,10 +375,11 @@ Before 0.2, the viewer ran in an iframe. Hosts upgrading:
 
 ## Import a scene or a building
 
-For an application that owns its own renderer, install `three` from the r186
-series (`~0.186.0`). `devopsrockstars` already uses a compatible version. The
-mounted viewer needs this peer only to share the host's engine; scene/model imports
-always do.
+For an application that owns its own renderer, install `three` r186, r187
+or r188 (`>=0.186.0 <0.189.0`); the scene and models draw the same with each. In
+TypeScript, also install the `@types/three` release that matches it, or the package's own
+range resolves the newest one. The mounted viewer needs this peer only to share the
+host's engine; scene/model imports always do.
 
 ```ts
 import { Group } from 'three';

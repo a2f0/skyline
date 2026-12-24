@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { closeChrome, launchChrome, SETUP_TIMEOUT, TEARDOWN_TIMEOUT } from "../scripts/lib/chrome.js";
 import type { Browser, Page } from "playwright";
-import * as THREE from "../src/vendor/three-r186.js";
+import * as THREE from "../src/vendor/three-r188.js";
 import type { BuildingModel, Vec2, Vec3 } from "../src/models/building-kit.js";
 import { geographicBuildings, geographicStreets } from "../src/models/skyline-geography-data.js";
 import { projectGround, footprintMetrics, createGeographicBuilding, buildingGroundBounds, groundFootprints, createGeographicRoads, createGeographicGround, streetWidth } from "../src/models/skyline-geography.js";
