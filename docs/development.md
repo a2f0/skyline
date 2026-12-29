@@ -127,9 +127,9 @@ the clean feature branch's HEAD is the reviewed commit, pushes it to the
 same-named remote branch through normal hooks, and verifies the local and remote
 heads afterward. Inspect the saved output when diagnosing a failure; keep review
 verdicts and findings visible. Print the [session timing table](#timings)
-separately for the shipping report. Output capture does not own background
-processes: follow `AGENTS.md` for notification-backed harness execution or the
-installed `proc start` fallback, retaining handles, logs and actual exit codes.
+separately for the shipping report. Output capture does not own background processes: use notification-backed
+harness execution or installed `agent-tool proc start`, retaining handles, logs
+and actual exit codes.
 Interactive tools run directly. Stop only owned processes; include the final
 checkout-scoped `bun run agent-tool teardown` result and any leftovers in the report.
 
@@ -294,8 +294,8 @@ catch mistakes; deliberate `--no-verify` bypass is outside their trust boundary.
 
 The exact `@a2f0/agent-tool` dependency supplies the managed shipping skills and
 [shared workflow commands](https://github.com/a2f0/agent-tool/blob/main/docs/workflows.md).
-Use `ship-pr` for commit/review/repair/merge/cleanup, or `open-pr` to stop at an
-open PR. Keep Skyline requirements in `AGENTS.md`, and shared mechanics in the
+Use `ship-pr` for commit/review/repair/merge/cleanup (it also honors
+open-PR-only requests). Keep Skyline requirements in `AGENTS.md`, and shared mechanics in the
 managed skills. `bun run agent-tool doctor` checks review CLI compatibility;
 `config show` reports the effective data-only policy.
 
@@ -341,14 +341,14 @@ suffix. Local tests cover this adapter; shared checkout/CI/version guard tests
 live in agent-tool.
 
 **Repository override:** `AGENTS.md`'s cleanup sequence replaces managed `ship-pr`
-step 6 (cleanup) and the `squash-merge`/`reset` cleanup steps for every harness and standalone
+step 6 (cleanup) and the `reset` cleanup steps for every harness and standalone
 checkout. Require an expected-SHA leased remote deletion through normal hooks,
 or freshly verified remote absence; preserve the branch on lease refusal. Generic
 REST cleanup cannot atomically bind deletion to that SHA, so `repo cleanup --apply`
 is allowed only with `--keep-branch`. Before explicit local deletion, verify the
 feature SHA equals the reviewed HEAD and its tree equals the confirmed squash tree.
 Honor keep-branch and actual approval denials. Generated `repo cleanup` allowance
-is not authorization to bypass these rules. Agent-tool 0.1.40 supports only
+is not authorization to bypass these rules. The pinned agent-tool supports only
 `permissions.executables`, not command reclassification; do not invent a command
 override or edit generated rules. Reinstall dependencies/hooks after
 returning to the updated default branch. Verify npm workflow and tarball with
