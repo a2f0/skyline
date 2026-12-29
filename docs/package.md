@@ -461,7 +461,8 @@ exemptions) runs only the tests, in a queue of its own. Use
 that queue never displaces a pending publish.
 
 npm adds a trusted publisher only to a package that already exists, so the first version
-is published by hand from an up-to-date `main`. Until then the workflow fails with that
+is published by hand from an up-to-date `main` (outside an agent shell, where
+`npm publish` is denied). Until then the workflow fails with that
 instruction rather than attempting a publish npm would reject:
 
 ```sh

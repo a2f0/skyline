@@ -128,10 +128,10 @@ same-named remote branch through normal hooks, and verifies the local and remote
 heads afterward. Inspect the saved output when diagnosing a failure; keep review
 verdicts and findings visible. Print the [session timing table](#timings)
 separately for the shipping report. Output capture does not own background
-processes: follow `AGENTS.md` for notification-backed harness execution or the
-installed `proc start` fallback, retaining handles, logs and actual exit codes.
-Interactive tools run directly. Stop only owned processes; include the final
-checkout-scoped `bun run agent-tool teardown` result and any leftovers in the report.
+processes: use notification-backed harness execution or installed `agent-tool
+proc start`, retaining handles, logs and actual exit codes. Interactive tools
+run directly. Stop only owned processes; include the final checkout-scoped
+`bun run agent-tool teardown` result and any leftovers in the report.
 
 Together they cover:
 
@@ -294,8 +294,8 @@ catch mistakes; deliberate `--no-verify` bypass is outside their trust boundary.
 
 The exact `@a2f0/agent-tool` dependency supplies the managed shipping skills and
 [shared workflow commands](https://github.com/a2f0/agent-tool/blob/main/docs/workflows.md).
-Use `ship-pr` for commit/review/repair/merge/cleanup, or `open-pr` to stop at an
-open PR. Keep Skyline requirements in `AGENTS.md`, and shared mechanics in the
+Use `ship-pr` for commit/review/repair/merge/cleanup (it also honors
+open-PR-only requests). Keep Skyline requirements in `AGENTS.md`, and shared mechanics in the
 managed skills. `bun run agent-tool doctor` checks review CLI compatibility;
 `config show` reports the effective data-only policy.
 
@@ -303,9 +303,12 @@ managed skills. `bun run agent-tool doctor` checks review CLI compatibility;
 `.claude/skills`, with ownership recorded in `.agent-tool-skills.json`, then
 regenerates the harness permission rules: `.claude/settings.json` for Claude Code
 and `.codex/rules/agent-tool.rules` for Codex, with ownership recorded in
-`.agent-tool-permissions.json`. Both only allow routine agent-tool commands.
-Merging, publishing, adding dependencies and changing permissions get no rule in
-either harness and follow each user's chosen approval and sandbox policies:
+`.agent-tool-permissions.json`. Both allow routine agent-tool commands and
+deny/forbid direct merge and publish bypasses (`gh pr merge`, `npm publish`,
+`bun publish`, so manual first publishes run outside agent shells). Other
+consequential commands (including `agent-tool pr merge`, adding dependencies,
+and changing permissions) get no rule in either harness and follow each user's
+chosen approval and sandbox policies:
 Claude Code prompts for an explicit `ask` rule even in bypass mode, and a Codex
 `prompt` rule overrides a broader user allow and is rejected under
 `approval_policy = "never"`, as agent-tool's
@@ -313,10 +316,11 @@ Claude Code prompts for an explicit `ask` rule even in bypass mode, and a Codex
 describes. `permissions.executables` in `agent-tool.json` classifies the installed
 CLIs that `bun run agent-tool bun x <name> -- <args>` runs: `tsc` is `local`
 (allowed) and `wrangler` is `release` (no rule, so the user's policy applies),
-since it deploys. Never
+since it deploys. `skills.profiles` in `agent-tool.json` (`core`, `code`, `web`)
+selects the managed skills to install. Never
 edit managed or generated copies. Commit them with the exact dependency and
 lockfile whenever upgrading, and rerun `agents:sync` after changing
-`permissions`. `agents:check` checks drift in the full gate, and the push gate's
+`permissions` or `skills`. `agents:check` checks drift in the full gate, and the push gate's
 built-in guards run the same skill and permission checks.
 The separate Skyline-owned `building-fidelity` copies remain identical and are
 covered by their own test.
@@ -341,14 +345,14 @@ suffix. Local tests cover this adapter; shared checkout/CI/version guard tests
 live in agent-tool.
 
 **Repository override:** `AGENTS.md`'s cleanup sequence replaces managed `ship-pr`
-step 6 (cleanup) and the `squash-merge`/`reset` cleanup steps for every harness and standalone
+step 6 (cleanup) and the `reset` cleanup steps for every harness and standalone
 checkout. Require an expected-SHA leased remote deletion through normal hooks,
 or freshly verified remote absence; preserve the branch on lease refusal. Generic
 REST cleanup cannot atomically bind deletion to that SHA, so `repo cleanup --apply`
 is allowed only with `--keep-branch`. Before explicit local deletion, verify the
 feature SHA equals the reviewed HEAD and its tree equals the confirmed squash tree.
 Honor keep-branch and actual approval denials. Generated `repo cleanup` allowance
-is not authorization to bypass these rules. Agent-tool 0.1.40 supports only
+is not authorization to bypass these rules. The pinned agent-tool supports only
 `permissions.executables`, not command reclassification; do not invent a command
 override or edit generated rules. Reinstall dependencies/hooks after
 returning to the updated default branch. Verify npm workflow and tarball with

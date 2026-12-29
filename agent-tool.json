@@ -24,6 +24,13 @@
       "wrangler": "release"
     }
   },
+  "skills": {
+    "profiles": [
+      "core",
+      "code",
+      "web"
+    ]
+  },
   "branch": {
     "maxLength": null,
     "exempt": [
