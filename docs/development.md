@@ -130,7 +130,8 @@ verdicts and findings visible. Print the [session timing table](#timings)
 separately for the shipping report. Output capture does not own background
 processes: use notification-backed harness execution or installed `agent-tool
 proc start`, retaining handles, logs and actual exit codes. Interactive tools
-run directly. Stop only owned processes; include the final checkout-scoped `bun run agent-tool teardown` result and any leftovers in the report.
+run directly. Stop only owned processes; include the final checkout-scoped
+`bun run agent-tool teardown` result and any leftovers in the report.
 
 Together they cover:
 
