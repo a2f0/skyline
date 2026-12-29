@@ -25,8 +25,8 @@ Rendered colours are grayscale except `src/skyline.jpg` and the opt-in trial in
 `skyline-animated.svg` labels, geometry, and paint order aligned with WebGL
 ([building labels](docs/building-labels.md)). Fitted solids must be closed
 unless an omitted face names its covering surface (tests enforce coverage and
-forbid coplanar faces). Separate DOM-free view logic from model geometry,
-placement, and camera presets.
+forbid same-facing coplanar faces). Separate DOM-free view logic from model
+geometry, placement, and camera presets.
 
 ## Binary files
 
@@ -68,12 +68,12 @@ follow `space-cleanup` if still short.
 
 ## State machines
 
-Make implicit state machines explicit (tag states with `status`; see
-[development](docs/development.md)), keeping transitions (`sceneTransition` in
-`src/skyline-viewer.ts`, `pressTransition` in `src/skyline-3d.ts`;
-`tests/state-machines.test.ts`) inside existing browser modules—never create a
-new browser module just to hold one (each costs a fetch, a `build-site.ts`
-allowlist entry, and a preload).
+Make implicit state machines explicit (tag states with `status`; follow
+`explicit-state-machines` and [development](docs/development.md)), keeping
+transitions (`sceneTransition` in `src/skyline-viewer.ts`, `pressTransition` in
+`src/skyline-3d.ts`; `tests/state-machines.test.ts`) inside existing browser
+modules—never create a new browser module just to hold one (each costs a fetch,
+a `build-site.ts` allowlist entry, and a preload).
 
 ## Commits, hooks, and shipping
 
